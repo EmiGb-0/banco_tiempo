@@ -9,7 +9,7 @@ const REPORTES = [
   { id: '4', titulo: 'Actividad mensual', fecha: '5 nov 2026', formato: 'PDF', peso: '—', listo: false },
 ];
 
-export default function ReportsScreen({ navigate }) {
+export default function ReportsScreen({ navigate, onOpen }) {
   const [filtro, setFiltro] = useState('Todos');
   const chips = ['Todos', 'Usuarios', 'Servicios', 'Créditos'];
 
@@ -21,7 +21,7 @@ export default function ReportsScreen({ navigate }) {
 
         <Pressable
           style={styles.boton}
-          onPress={() => navigate && navigate('generateReport')}
+          onPress={() => (navigate ? navigate('generateReport') : onOpen && onOpen('generateReport'))}
         >
           <Text style={styles.textoBoton}>Generar reporte →</Text>
         </Pressable>

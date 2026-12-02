@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
-import {View,Text,TextInput,Pressable,Alert,ActivityIndicator,ScrollView,StyleSheet,
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  Alert,
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
 } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
+import { crearCategoria } from '../../../repositories/categoriasRepository';
 
 export default function CreateCategoryScreen() {
   const [nombre, setNombre] = useState('');
@@ -10,24 +19,48 @@ export default function CreateCategoryScreen() {
   const [icono, setIcono] = useState('✎');
   const [activa, setActiva] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [mensaje, setMensaje] = useState('');
 
   const colores = ['#16805f', '#3c9d74', '#c99a2e', '#4f7cac', '#b3566b', '#6b5b95'];
   const iconos = ['✎', '✦', '⌂', '▣', '♡', '✿'];
 
-  const guardarCategoria = () => {
+  const guardarCategoria = async () => {
     if (!nombre.trim() || !descripcion.trim()) {
+      setMensaje('Todos los campos son obligatorios.');
       Alert.alert('Campos incompletos', 'Todos los campos son obligatorios.');
       return;
     }
 
     setGuardando(true);
+    setMensaje('');
 
-    setTimeout(() => {
-      setGuardando(false);
-      Alert.alert('Categoría creada', 'La categoría se registró correctamente.');
+    try {
+      await crearCategoria({
+        nombre,
+        descripcion,
+        icono,
+        color,
+        estado: activa ? 'Activa' : 'Inactiva',
+      });
+
       setNombre('');
       setDescripcion('');
-    }, 1500);
+      setColor('#16805f');
+      setIcono('✎');
+      setActiva(true);
+      setMensaje('La categoría se guardó en SQLite correctamente.');
+      Alert.alert('Categoría creada', 'La categoría se guardó en SQLite correctamente.');
+    } catch (error) {
+      if (String(error).includes('UNIQUE')) {
+        setMensaje('Ya existe una categoría con ese nombre.');
+        Alert.alert('Nombre duplicado', 'Ya existe una categoría con ese nombre.');
+      } else {
+        setMensaje('No se pudo guardar la categoría.');
+        Alert.alert('Error', 'No se pudo guardar la categoría.');
+      }
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
@@ -101,6 +134,8 @@ export default function CreateCategoryScreen() {
           <ActivityIndicator size="small" color="#16805f" style={{ marginVertical: 10 }} />
         )}
 
+        {mensaje ? <Text style={styles.mensaje}>{mensaje}</Text> : null}
+
         <View style={{ height: 35 }} />
       </ScrollView>
     </AdminLayout>
@@ -153,4 +188,11 @@ const styles = StyleSheet.create({
   textoGris: { color: '#64748b', fontWeight: 'bold', fontSize: 13 },
   boton: { backgroundColor: '#16805f', padding: 13, borderRadius: 8, alignItems: 'center' },
   textoBoton: { color: '#fff', fontWeight: 'bold', fontSize: 15 },
+  mensaje: {
+    marginTop: 12,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#16805f',
+  },
 });

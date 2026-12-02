@@ -25,7 +25,7 @@ export default function AdminHomeScreen() {
     },
     {
       id: '3',
-      titulo: 'Usuario por aprobar',
+      titulo: ' por aprobar',
       detalle: 'Diego Ruiz solicitó ingresar al banco de tiempo',
       tiempo: 'Hace 3 horas',
     },

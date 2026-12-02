@@ -1,69 +1,111 @@
-import React from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  ScrollView,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
+import { cambiarEstadoCategoria, obtenerCategorias } from '../../../repositories/categoriasRepository';
 
-const CATEGORIAS = [
-  { icono: '✎', nombre: 'Creatividad', servicios: 24, activa: true },
-  { icono: '✦', nombre: 'Educación', servicios: 41, activa: true },
-  { icono: '⌂', nombre: 'Hogar', servicios: 18, activa: true },
-  { icono: '▣', nombre: 'Tecnología', servicios: 22, activa: true },
-  { icono: '♡', nombre: 'Salud y bienestar', servicios: 9, activa: false },
-  { icono: '✿', nombre: 'Cocina', servicios: 14, activa: true },
-];
+export default function CategoriesScreen({ navigate, onOpen }) {
+  const [busqueda, setBusqueda] = useState('');
+  const [categorias, setCategorias] = useState([]);
+  const [cargando, setCargando] = useState(true);
 
-export default function CategoriesScreen({ navigate }) {
+  const cargarCategorias = async (texto = busqueda) => {
+    try {
+      const datos = await obtenerCategorias(texto);
+      setCategorias(datos);
+    } catch (error) {
+      console.error('Error al cargar categorías:', error);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarCategorias(busqueda);
+  }, [busqueda]);
+
+  const toggleEstado = async (categoria) => {
+    const nuevoEstado = categoria.estado === 'Activa' ? 'Inactiva' : 'Activa';
+    await cambiarEstadoCategoria(categoria.id_categoria, nuevoEstado);
+    await cargarCategorias(busqueda);
+  };
+
   return (
     <AdminLayout>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Encabezado */}
         <Text style={styles.titulo}>Categorías</Text>
-        <Text style={styles.subtitulo}>{CATEGORIAS.length} categorías registradas</Text>
+        <Text style={styles.subtitulo}>{categorias.length} categorías registradas</Text>
 
-    
         <View style={styles.cajaBusqueda}>
           <Text style={styles.iconoLupa}>🔍</Text>
           <TextInput
             style={styles.inputBusqueda}
             placeholder="Buscar categoría..."
             placeholderTextColor="#94a3b8"
+            value={busqueda}
+            onChangeText={setBusqueda}
           />
         </View>
 
-        
         <Pressable
           style={styles.boton}
-          onPress={() => navigate && navigate('createCategory')}
+          onPress={() => (navigate ? navigate('createCategory') : onOpen && onOpen('createCategory'))}
         >
           <Text style={styles.textoBoton}>Nueva categoría →</Text>
         </Pressable>
 
-        {/* Lista de categorías */}
-        <View style={styles.tarjeta}>
-          {CATEGORIAS.map((c, i) => (
-            <View
-              key={c.nombre}
-              style={[styles.fila, i < CATEGORIAS.length - 1 && styles.bordeFila]}
-            >
-              <View style={styles.cajaIcono}>
-                <Text style={styles.textoIcono}>{c.icono}</Text>
-              </View>
+        {cargando ? (
+          <ActivityIndicator size="large" color="#16805f" style={{ marginTop: 24 }} />
+        ) : (
+          <View style={styles.tarjeta}>
+            {categorias.length > 0 ? (
+              categorias.map((c, i) => {
+                const activa = c.estado === 'Activa';
+                return (
+                  <View
+                    key={c.id_categoria}
+                    style={[styles.fila, i < categorias.length - 1 && styles.bordeFila]}
+                  >
+                    <View style={styles.cajaIcono}>
+                      <Text style={[styles.textoIcono, { color: c.color || '#16805f' }]}>
+                        {c.icono || '✎'}
+                      </Text>
+                    </View>
 
-              <View style={styles.info}>
-                <Text style={styles.nombreCategoria}>{c.nombre}</Text>
-                <Text style={styles.serviciosCategoria}>{c.servicios} servicios</Text>
-              </View>
+                    <View style={styles.info}>
+                      <Text style={styles.nombreCategoria}>{c.nombre}</Text>
+                      <Text style={styles.serviciosCategoria}>{c.servicios} servicios</Text>
+                    </View>
 
-              <View style={styles.derecha}>
-                <View style={[styles.badge, c.activa ? styles.badgeVerde : styles.badgeGris]}>
-                  <Text style={[styles.textoBadge, c.activa ? styles.textoVerde : styles.textoGris]}>
-                    {c.activa ? 'Activa' : 'Inactiva'}
-                  </Text>
-                </View>
-                <Text style={styles.textoEditar}>Editar</Text>
+                    <View style={styles.derecha}>
+                      <View style={[styles.badge, activa ? styles.badgeVerde : styles.badgeGris]}>
+                        <Text style={[styles.textoBadge, activa ? styles.textoVerde : styles.textoGris]}>
+                          {c.estado}
+                        </Text>
+                      </View>
+                      <Pressable onPress={() => toggleEstado(c)}>
+                        <Text style={styles.textoEditar}>
+                          {activa ? 'Desactivar' : 'Activar'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <View style={styles.vacio}>
+                <Text style={styles.vacioTexto}>No se encontraron categorías</Text>
               </View>
-            </View>
-          ))}
-        </View>
+            )}
+          </View>
+        )}
 
         <View style={{ height: 35 }} />
       </ScrollView>
@@ -185,5 +227,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#16805f',
+  },
+  vacio: {
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  vacioTexto: {
+    fontSize: 14,
+    color: '#64748b',
   },
 });

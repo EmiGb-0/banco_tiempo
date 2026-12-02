@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, Platform, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
 
 
 import LoginScreen from '../features/auth/screens/LoginScreen';
@@ -98,11 +97,11 @@ const groups = {
         screens: [
             ['adminHome', 'Inicio', AdminHomeScreen],
             ['reports', 'Reportes', ReportsScreen],
-            ['generateReport', 'Generar reporte', GenerateReportScreen],
+            ['generateReport', 'Generar reporte', GenerateReportScreen, { tab: 'reports' }],
             ['dashboard', 'Dashboard', DashboardScreen],
             ['credits', 'Créditos', CreditsScreen],
             ['categories', 'Categorías', CategoriesScreen],
-            ['createCategory', 'Crear categoría', CreateCategoryScreen],
+            ['createCategory', 'Crear categoría', CreateCategoryScreen, { tab: 'categories' }],
         ],
     },
 };
@@ -135,7 +134,10 @@ export default function Navigation() {
     const hideBar = activeKey === 'rateExchange';
 
     const mobileMenu = mobileMenus[group];
+<<<<<<< HEAD
 
+=======
+>>>>>>> c9244f6 (Avance en la base de datos, en crear categorias)
     function openScreen(key, params = {}) {
         setScreen({ key, params });
     }
@@ -145,14 +147,19 @@ export default function Navigation() {
         openScreen(role === 'admin' ? 'adminHome' : 'userHome');
     }
 
-    const screenProps = group === 'auth'
+const screenProps =
+    group === 'auth'
         ? {
-            onLogin: login,
-            onRegister: () => openScreen('register'),
-            onSignIn: () => openScreen('login'),
-        }
-        : { ...screenDefaults, ...screen.params, onOpen: openScreen, navigate: openScreen };
-
+              onLogin: login,
+              onRegister: () => openScreen('register'),
+              onSignIn: () => openScreen('login'),
+          }
+        : {
+              ...screenDefaults,
+              ...screen.params,
+              onOpen: openScreen,
+              navigate: (key, params) => openScreen(key, params),
+          };
     return (
         <SafeAreaView style={[styles.container, isUser && styles.userContainer]}>
             <View style={styles.content}>
