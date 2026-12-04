@@ -220,5 +220,37 @@ async function inicializarBD() {
     });
   }
 
+  if (version < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        INSERT OR IGNORE INTO solicitudes (id_solicitud, id_servicio, id_solicitante, horas_solicitadas, mensaje, estado) VALUES
+          (1, 2, 2, 1.50, 'Necesito ayuda con las consultas JOIN de MySQL', 'Aceptada'),
+          (2, 1, 3, 2.00, 'Necesito apoyo para crear una pagina web para una practica', 'Aceptada'),
+          (3, 5, 7, 2.00, 'Quiero aprender mas sobre clases y objetos en Java', 'Aceptada'),
+          (4, 6, 4, 1.50, 'Necesito ayuda con listas y estructuras de datos en Python', 'Pendiente'),
+          (5, 3, 6, 2.00, 'Necesito diseñar las interfaces de una aplicacion escolar', 'Aceptada'),
+          (6, 4, 2, 1.00, 'Tengo problemas con la configuracion de mi red local', 'Pendiente');
+
+        INSERT OR IGNORE INTO intercambios
+          (id_intercambio, id_solicitud, fecha_programada, horas_acordadas, horas_realizadas, confirmado_solicitante, confirmado_proveedor, estado, fecha_finalizacion)
+        VALUES
+          (1, 1, '2026-10-20 10:00:00', 1.50, 1.50, 1, 1, 'Completado', '2026-10-20 11:30:00'),
+          (2, 2, '2026-10-21 12:00:00', 2.00, 2.00, 1, 1, 'Completado', '2026-10-21 14:00:00'),
+          (3, 3, '2026-10-22 15:00:00', 2.00, 2.00, 1, 1, 'Completado', '2026-10-22 17:00:00'),
+          (4, 5, '2026-10-23 14:00:00', 2.00, NULL, 0, 0, 'Programado', NULL);
+
+        INSERT OR IGNORE INTO calificaciones (id_calificacion, id_intercambio, id_evaluador, id_evaluado, puntuacion, comentario) VALUES
+          (1, 1, 2, 3, 5, 'Explico muy bien las consultas de MySQL'),
+          (2, 1, 3, 2, 5, 'Fue una buena experiencia de aprendizaje'),
+          (3, 2, 3, 2, 4, 'La pagina web quedo muy bien'),
+          (4, 2, 2, 3, 5, 'Excelente apoyo para mi practica'),
+          (5, 3, 7, 6, 5, 'La asesoria de Java fue muy clara'),
+          (6, 3, 6, 7, 4, 'Buen compañero y explicaciones utiles');
+      `);
+
+      await db.execAsync('PRAGMA user_version = 2;');
+    });
+  }
+
   return db;
 }

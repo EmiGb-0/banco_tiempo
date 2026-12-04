@@ -1,10 +1,41 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { icons, photos } from '../images';
 import { excel } from '../services';
 import { colors, styles } from '../styles';
 import TakenServicesScreen from './TakenServicesScreen';
+import { guardarCalificacion } from '../../../repositories/calificacionesRepository';
 
 export default function RateExchangeScreen({ onOpen, from = 'takenServices' }) {
+    const [puntuacion, setPuntuacion] = useState(0);
+    const [comentario, setComentario] = useState('');
+    const [guardando, setGuardando] = useState(false);
+    const [error, setError] = useState('');
+
+    const enviarValoracion = async () => {
+        if (puntuacion === 0) {
+            setError('Selecciona una puntuación de 1 a 5 estrellas.');
+            Alert.alert('Puntuación requerida', 'Selecciona de 1 a 5 estrellas.');
+            return;
+        }
+
+        setGuardando(true);
+        setError('');
+        try {
+            await guardarCalificacion({
+                puntuacion,
+                comentario,
+            });
+            Alert.alert('¡Gracias por calificar!', 'Tu valoración se guardó en SQLite.');
+            onOpen('reviews');
+        } catch (e) {
+            setError('No se pudo guardar la valoración.');
+            Alert.alert('Error', 'No se pudo guardar la valoración.');
+        } finally {
+            setGuardando(false);
+        }
+    };
+
     return (
         <View style={styles.grow}>
             <View style={styles.grow} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -22,22 +53,49 @@ export default function RateExchangeScreen({ onOpen, from = 'takenServices' }) {
                                 <Text style={styles.small}>{excel.person}</Text>
                             </View>
                         </View>
-                        <Text style={styles.label}>¿Cómo fue tu experiencia?</Text>
-                        <View accessible accessibilityLabel="Cinco estrellas sin seleccionar" style={local.stars}>
+                        <Text style={styles.label}>
+                            ¿Cómo fue tu experiencia? {puntuacion > 0 ? `(${puntuacion}/5)` : ''}
+                        </Text>
+                        <View style={local.stars}>
                             {[1, 2, 3, 4, 5].map((star) => (
-                                <Image key={star} source={icons.star} accessible={false} />
+                                <Pressable
+                                    key={star}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${star} estrellas`}
+                                    onPress={() => setPuntuacion(star)}
+                                    style={local.starButton}
+                                >
+                                    <Image
+                                        source={star <= puntuacion ? icons.rating : icons.star}
+                                        accessible={false}
+                                        style={local.starIcon}
+                                    />
+                                </Pressable>
                             ))}
                         </View>
                         <View style={styles.stack}>
                             <Text style={styles.label}>Comentario · opcional</Text>
-                            <View style={styles.field}>
-                                <Text style={[styles.muted, styles.grow]}>Cuéntanos un poco más…</Text>
-                            </View>
+                            <TextInput
+                                style={[styles.field, styles.multiline, local.input]}
+                                placeholder="Cuéntanos un poco más…"
+                                placeholderTextColor={colors.muted}
+                                value={comentario}
+                                onChangeText={setComentario}
+                                multiline
+                            />
                         </View>
-                        <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={styles.action}>
+                        {error ? <Text style={styles.error}>{error}</Text> : null}
+                        <Pressable
+                            accessibilityRole="button"
+                            onPress={enviarValoracion}
+                            disabled={guardando}
+                            style={styles.action}
+                        >
                             <Image source={icons.arrow} accessible={false} />
-                            <Text style={styles.actionText}>Enviar valoración</Text>
-                        </View>
+                            <Text style={styles.actionText}>
+                                {guardando ? 'Enviando...' : 'Enviar valoración'}
+                            </Text>
+                        </Pressable>
                         <Pressable accessibilityRole="button" onPress={() => onOpen(from)} style={styles.link}>
                             <Text style={[styles.accent, local.cancel]}>Ahora no</Text>
                         </Pressable>
@@ -55,5 +113,8 @@ const local = StyleSheet.create({
     handle: { width: 40, height: 4, alignSelf: 'center', backgroundColor: colors.border, borderRadius: 2 },
     avatar: { width: 40, height: 40, borderRadius: 20 },
     stars: { flexDirection: 'row', justifyContent: 'space-evenly' },
+    starButton: { padding: 6 },
+    starIcon: { width: 28, height: 28, resizeMode: 'contain' },
+    input: { color: colors.text },
     cancel: { textAlign: 'center', paddingVertical: 8 },
 });

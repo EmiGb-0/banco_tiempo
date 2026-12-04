@@ -10,14 +10,16 @@ import {
   StyleSheet,
 } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
-import { crearCategoria } from '../../../repositories/categoriasRepository';
+import { actualizarCategoria, crearCategoria } from '../../../repositories/categoriasRepository';
 
-export default function CreateCategoryScreen() {
-  const [nombre, setNombre] = useState('');
-  const [descripcion, setDescripcion] = useState('');
-  const [color, setColor] = useState('#16805f');
-  const [icono, setIcono] = useState('✎');
-  const [activa, setActiva] = useState(true);
+export default function CreateCategoryScreen({ categoria }) {
+  const esEdicion = Boolean(categoria);
+
+  const [nombre, setNombre] = useState(categoria?.nombre || '');
+  const [descripcion, setDescripcion] = useState(categoria?.descripcion || '');
+  const [color, setColor] = useState(categoria?.color || '#16805f');
+  const [icono, setIcono] = useState(categoria?.icono || '✎');
+  const [activa, setActiva] = useState(categoria ? categoria.estado === 'Activa' : true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState('');
 
@@ -35,21 +37,28 @@ export default function CreateCategoryScreen() {
     setMensaje('');
 
     try {
-      await crearCategoria({
+      const datos = {
         nombre,
         descripcion,
         icono,
         color,
         estado: activa ? 'Activa' : 'Inactiva',
-      });
+      };
 
-      setNombre('');
-      setDescripcion('');
-      setColor('#16805f');
-      setIcono('✎');
-      setActiva(true);
-      setMensaje('La categoría se guardó en SQLite correctamente.');
-      Alert.alert('Categoría creada', 'La categoría se guardó en SQLite correctamente.');
+      if (esEdicion) {
+        await actualizarCategoria(categoria.id_categoria, datos);
+        setMensaje('La categoría se actualizó en SQLite correctamente.');
+        Alert.alert('Categoría actualizada', 'Los cambios se guardaron correctamente.');
+      } else {
+        await crearCategoria(datos);
+        setNombre('');
+        setDescripcion('');
+        setColor('#16805f');
+        setIcono('✎');
+        setActiva(true);
+        setMensaje('La categoría se guardó en SQLite correctamente.');
+        Alert.alert('Categoría creada', 'La categoría se guardó en SQLite correctamente.');
+      }
     } catch (error) {
       if (String(error).includes('UNIQUE')) {
         setMensaje('Ya existe una categoría con ese nombre.');
@@ -66,8 +75,10 @@ export default function CreateCategoryScreen() {
   return (
     <AdminLayout>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.titulo}>Nueva categoría</Text>
-        <Text style={styles.subtitulo}>Define cómo se agrupan los servicios</Text>
+        <Text style={styles.titulo}>{esEdicion ? 'Editar categoría' : 'Nueva categoría'}</Text>
+        <Text style={styles.subtitulo}>
+          {esEdicion ? 'Modifica los datos de la categoría' : 'Define cómo se agrupan los servicios'}
+        </Text>
 
         <View style={styles.tarjeta}>
           <Text style={styles.etiqueta}>Nombre de la categoría</Text>
@@ -126,7 +137,7 @@ export default function CreateCategoryScreen() {
 
         <Pressable style={styles.boton} onPress={guardarCategoria} disabled={guardando}>
           <Text style={styles.textoBoton}>
-            {guardando ? 'Guardando...' : 'Guardar categoría'}
+            {guardando ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Guardar categoría'}
           </Text>
         </Pressable>
 

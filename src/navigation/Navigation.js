@@ -11,6 +11,8 @@ import DashboardScreen from '../features/admin/screens/DashboardScreen';
 import CreditsScreen from '../features/admin/screens/CreditsScreen';
 import CategoriesScreen from '../features/admin/screens/CategoriesScreen';
 import CreateCategoryScreen from '../features/admin/screens/CreateCategoryScreen';
+import UsersScreen from '../features/admin/screens/UsersScreen';
+import UserFormScreen from '../features/admin/screens/UserFormScreen';
 import UserHomeScreen from '../features/user/screens/UserHomeScreen';
 import ViewServiceScreen from '../features/user/screens/ViewServiceScreen';
 import CreateServiceScreen from '../features/user/screens/CreateServiceScreen';
@@ -102,6 +104,9 @@ const groups = {
             ['credits', 'Créditos', CreditsScreen],
             ['categories', 'Categorías', CategoriesScreen],
             ['createCategory', 'Crear categoría', CreateCategoryScreen, { tab: 'categories' }],
+            ['users', 'Usuarios', UsersScreen],
+            ['createUser', 'Nuevo usuario', UserFormScreen, { tab: 'users' }],
+            ['editUser', 'Editar usuario', UserFormScreen, { tab: 'users' }],
         ],
     },
 };
@@ -120,6 +125,7 @@ const mobileMenus = {
         ['dashboard', 'Dashboard', '▣'],
         ['credits', 'Créditos', '◷'],
         ['categories', 'Categorías', '□'],
+        ['users', 'Usuarios', '☺'],
     ],
 };
 
@@ -134,10 +140,8 @@ export default function Navigation() {
     const hideBar = activeKey === 'rateExchange';
 
     const mobileMenu = mobileMenus[group];
-<<<<<<< HEAD
 
-=======
->>>>>>> c9244f6 (Avance en la base de datos, en crear categorias)
+
     function openScreen(key, params = {}) {
         setScreen({ key, params });
     }

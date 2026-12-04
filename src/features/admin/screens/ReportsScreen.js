@@ -1,17 +1,32 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
 
 const REPORTES = [
-  { id: '1', titulo: 'Usuarios activos', fecha: '5 nov 2026', formato: 'PDF', peso: '1.2 MB', listo: true },
-  { id: '2', titulo: 'Servicios publicados', fecha: '1 nov 2026', formato: 'Excel', peso: '860 KB', listo: true },
-  { id: '3', titulo: 'Movimientos de créditos', fecha: '28 oct 2026', formato: 'CSV', peso: '420 KB', listo: true },
-  { id: '4', titulo: 'Actividad mensual', fecha: '5 nov 2026', formato: 'PDF', peso: '—', listo: false },
+  { id: '1', tipo: 'Usuarios', titulo: 'Usuarios activos', fecha: '5 nov 2026', formato: 'PDF', peso: '1.2 MB', listo: true },
+  { id: '2', tipo: 'Servicios', titulo: 'Servicios publicados', fecha: '1 nov 2026', formato: 'Excel', peso: '860 KB', listo: true },
+  { id: '3', tipo: 'Créditos', titulo: 'Movimientos de créditos', fecha: '28 oct 2026', formato: 'CSV', peso: '420 KB', listo: true },
+  { id: '4', tipo: 'Usuarios', titulo: 'Actividad mensual', fecha: '5 nov 2026', formato: 'PDF', peso: '—', listo: false },
 ];
 
 export default function ReportsScreen({ navigate, onOpen }) {
   const [filtro, setFiltro] = useState('Todos');
+  const [mensaje, setMensaje] = useState('');
   const chips = ['Todos', 'Usuarios', 'Servicios', 'Créditos'];
+
+  const reportesFiltrados =
+    filtro === 'Todos' ? REPORTES : REPORTES.filter((r) => r.tipo === filtro);
+
+  const manejarAccion = (accion, reporte) => {
+    const msg =
+      accion === 'descargar'
+        ? reporte.listo
+          ? `Descargando "${reporte.titulo}" (${reporte.formato})...`
+          : `"${reporte.titulo}" aún se está generando.`
+        : `${reporte.titulo} · ${reporte.fecha} · ${reporte.formato} (${reporte.peso})`;
+    setMensaje(msg);
+    Alert.alert(reporte.titulo, msg);
+  };
 
   return (
     <AdminLayout>
@@ -40,7 +55,9 @@ export default function ReportsScreen({ navigate, onOpen }) {
           ))}
         </View>
 
-        {REPORTES.map((r) => (
+        {mensaje ? <Text style={styles.mensaje}>{mensaje}</Text> : null}
+
+        {reportesFiltrados.map((r) => (
           <View key={r.id} style={styles.tarjeta}>
             <View style={styles.filaEncabezado}>
               <Text style={styles.reporteTitulo}>{r.titulo}</Text>
@@ -56,8 +73,12 @@ export default function ReportsScreen({ navigate, onOpen }) {
             </Text>
 
             <View style={styles.filaAcciones}>
-              <Text style={styles.accionPrincipal}>{r.listo ? 'Descargar' : 'Generando…'}</Text>
-              <Text style={styles.accionSecundaria}>Ver detalle</Text>
+              <Pressable onPress={() => manejarAccion('descargar', r)}>
+                <Text style={styles.accionPrincipal}>{r.listo ? 'Descargar' : 'Generando…'}</Text>
+              </Pressable>
+              <Pressable onPress={() => manejarAccion('detalle', r)}>
+                <Text style={styles.accionSecundaria}>Ver detalle</Text>
+              </Pressable>
             </View>
           </View>
         ))}
@@ -79,7 +100,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   textoBoton: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
-  filaChips: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  filaChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
@@ -91,6 +112,13 @@ const styles = StyleSheet.create({
   chipActivo: { backgroundColor: '#16805f', borderColor: '#16805f' },
   textoChip: { fontSize: 13, fontWeight: '600', color: '#64748b' },
   textoChipActivo: { color: '#ffffff' },
+  mensaje: {
+    marginBottom: 12,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#16805f',
+    textAlign: 'center',
+  },
   tarjeta: {
     backgroundColor: '#ffffff',
     padding: 15,

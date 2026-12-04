@@ -49,3 +49,24 @@ export async function cambiarEstadoCategoria(idCategoria, nuevoEstado) {
     [nuevoEstado, idCategoria]
   );
 }
+
+/**
+ * Actualiza una categoría existente.
+ */
+export async function actualizarCategoria(idCategoria, { nombre, descripcion, icono, color, estado }) {
+  const db = await getDB();
+  await db.runAsync(
+    `UPDATE categorias
+     SET nombre = ?, descripcion = ?, icono = ?, color = ?, estado = ?
+     WHERE id_categoria = ?`,
+    [nombre.trim(), descripcion.trim(), icono || '✎', color || '#16805f', estado || 'Activa', idCategoria]
+  );
+}
+
+/**
+ * Elimina una categoría por su id.
+ */
+export async function eliminarCategoria(idCategoria) {
+  const db = await getDB();
+  await db.runAsync('DELETE FROM categorias WHERE id_categoria = ?', [idCategoria]);
+}

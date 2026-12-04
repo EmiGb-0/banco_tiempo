@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
  
 // Constantes de diseño y tema
@@ -43,11 +43,11 @@ function StatCard({ etiqueta, valor, detalle, destacada }) {
   );
 }
  
-function Chip({ texto, activo }) {
+function Chip({ texto, activo, onPress }) {
   return (
-    <View style={[componentEstilos.chip, activo && componentEstilos.chipActivo]}>
+    <Pressable onPress={onPress} style={[componentEstilos.chip, activo && componentEstilos.chipActivo]}>
       <Text style={[componentEstilos.chipTexto, activo && { color: colores.blanco }]}>{texto}</Text>
-    </View>
+    </Pressable>
   );
 }
  
@@ -66,7 +66,16 @@ const CATEGORIAS = [
   { nombre: 'Hogar', porcentaje: 36, total: 18 },
 ];
  
+const DATOS_PERIODO = {
+  Semana: { usuarios: '84', servicios: '31', horas: '295', creditos: '1,120' },
+  Mes: { usuarios: '342', servicios: '128', horas: '1,248', creditos: '4,560' },
+  Año: { usuarios: '1,290', servicios: '540', horas: '8,420', creditos: '14,800' },
+};
+
 export default function DashboardScreen() {
+  const [periodo, setPeriodo] = useState('Mes');
+  const datos = DATOS_PERIODO[periodo];
+
   return (
     <AdminLayout>
       <ScrollView
@@ -75,20 +84,20 @@ export default function DashboardScreen() {
       >
         <View style={estilos.header}>
           <Text style={estilos.titulo}>Dashboard</Text>
-          <Text style={estilos.subtitulo}>Noviembre 2026</Text>
+          <Text style={estilos.subtitulo}>Noviembre 2026 · {periodo}</Text>
         </View>
  
         <View style={estilos.fila}>
-          <Chip texto="Semana" />
-          <Chip texto="Mes" activo />
-          <Chip texto="Año" />
+          {['Semana', 'Mes', 'Año'].map((p) => (
+            <Chip key={p} texto={p} activo={periodo === p} onPress={() => setPeriodo(p)} />
+          ))}
         </View>
  
         <View style={estilos.grid}>
-          <StatCard etiqueta="Usuarios activos" valor="342" detalle="+5.6%" destacada />
-          <StatCard etiqueta="Servicios publicados" valor="128" detalle="+4.9%" />
-          <StatCard etiqueta="Horas intercambiadas" valor="1,248" detalle="+12%" />
-          <StatCard etiqueta="Créditos en circulación" valor="4,560" />
+          <StatCard etiqueta="Usuarios activos" valor={datos.usuarios} detalle="+5.6%" destacada />
+          <StatCard etiqueta="Servicios publicados" valor={datos.servicios} detalle="+4.9%" />
+          <StatCard etiqueta="Horas intercambiadas" valor={datos.horas} detalle="+12%" />
+          <StatCard etiqueta="Créditos en circulación" valor={datos.creditos} />
         </View>
  
         <Seccion titulo="Horas intercambiadas por semana">
