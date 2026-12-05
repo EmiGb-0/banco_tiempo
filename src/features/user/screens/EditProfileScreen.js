@@ -5,14 +5,9 @@ import { camera } from '../services';
 import { styles } from '../styles';
 import { email } from './ProfileScreen';
 
-export default function EditProfileScreen({ onBack, onOpen }) {
+export default function EditProfileScreen({ onOpen }) {
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('profile')} style={styles.row}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Mi perfil</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Editar perfil</Text>
             <View style={styles.row}>
                 <Image source={photos.alex} accessible={false} style={local.avatar} />
                 <Text style={styles.accent}>Cambiar foto</Text>

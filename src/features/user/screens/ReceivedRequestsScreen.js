@@ -14,14 +14,7 @@ const requests = [
 export default function ReceivedRequestsScreen({ onOpen }) {
     return (
         <UserLayout contentStyle={styles.list}>
-            <Pressable accessibilityRole="button" onPress={() => onOpen('manageService')} style={[styles.row, styles.link]}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Administrar servicio</Text>
-            </Pressable>
-            <View style={styles.stack}>
-                <Text accessibilityRole="header" style={styles.title}>Solicitudes recibidas</Text>
-                <Text style={styles.muted}>{camera.name} · 2 horas</Text>
-            </View>
+            <Text style={styles.muted}>{camera.name} · 2 horas</Text>
             {requests.map(({ name, schedule, accepted }) => (
                 <View key={name} style={[styles.card, { padding: 9, gap: 6 }]}>
                     <View style={styles.between}>

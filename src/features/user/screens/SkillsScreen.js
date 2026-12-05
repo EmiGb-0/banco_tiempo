@@ -9,14 +9,9 @@ export const skills = [
     { name: 'Reparación de computadoras', category: 'Tecnología', level: 'Básico', description: 'Mantenimiento preventivo y diagnóstico inicial.' },
 ];
 
-export default function SkillsScreen({ onBack, onOpen }) {
+export default function SkillsScreen({ onOpen }) {
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('profile')} style={styles.row}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Mi perfil</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Mis habilidades</Text>
             <Text style={styles.muted}>Talentos que puedes compartir en tus servicios.</Text>
             {skills.map((skill) => (
                 <View key={skill.name} style={[styles.card, styles.padded]}>

@@ -8,10 +8,7 @@ export default function ServicePublishedScreen({ onOpen }) {
     return (
         <UserLayout contentStyle={{ paddingTop: 64 }}>
             <View style={styles.symbol}><Image source={icons.check} accessible={false} /></View>
-            <View style={styles.stack}>
-                <Text accessibilityRole="header" style={styles.title}>Servicio publicado</Text>
-                <Text style={styles.muted}>Tu servicio ya está disponible para la comunidad.</Text>
-            </View>
+            <Text style={styles.muted}>Tu servicio ya está disponible para la comunidad.</Text>
             <View style={[styles.card, styles.photoCard]}>
                 <Image source={camera.photo} accessible={false} style={styles.cardPhoto} />
                 <View style={styles.cardContent}>

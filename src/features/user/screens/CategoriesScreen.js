@@ -11,16 +11,11 @@ const categories = [
     { name: 'Creatividad', description: 'Fotografía, diseño y otras formas de expresión.' },
 ];
 
-export default function CategoriesScreen({ category = null, onBack, onOpen }) {
+export default function CategoriesScreen({ category = null, onOpen }) {
     if (category) {
         const matching = services.filter((service) => service.category === category.name);
         return (
             <UserLayout>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('userCategories')} style={styles.row}>
-                    <Image source={icons.back} accessible={false} />
-                    <Text style={styles.muted}>Categorías</Text>
-                </Pressable>
-                <Text accessibilityRole="header" style={styles.title}>{category.name}</Text>
                 <Text style={styles.muted}>{category.description}</Text>
                 <Text style={styles.section}>Servicios disponibles</Text>
                 {matching.map((service) => (
@@ -42,7 +37,6 @@ export default function CategoriesScreen({ category = null, onBack, onOpen }) {
 
     return (
         <UserLayout>
-            <Text accessibilityRole="header" style={styles.title}>Categorías</Text>
             <Text style={styles.muted}>Explora los talentos de la comunidad.</Text>
             {categories.map((category) => (
                 <Pressable accessibilityRole="button" accessibilityLabel={category.name} onPress={() => onOpen('categoryDetail', { category })} key={category.name} style={[styles.card, styles.padded, styles.row]}>

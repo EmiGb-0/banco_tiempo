@@ -41,7 +41,6 @@ const detailScreens = {
 export default function RequestsScreen({ onOpen }) {
     return (
         <UserLayout>
-            <Text accessibilityRole="header" style={styles.title}>Mis solicitudes</Text>
             <Text style={styles.muted}>Solicitudes enviadas y recibidas para intercambiar servicios.</Text>
             {requests.map(({ id, service, person, date, status, icon, color }, index) => (
                 <Pressable accessibilityRole="button" accessibilityLabel={id + ' · ' + service.name} onPress={() => onOpen(detailScreens[status], { example: index })} key={id} style={[styles.card, styles.padded]}>

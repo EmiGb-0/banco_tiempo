@@ -1,4 +1,4 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
 import { camera, excel, photoshop, repair } from '../services';
@@ -11,14 +11,9 @@ const movements = [
     { service: repair.name, date: '12 sep 2026', amount: '+1', balance: 5, type: 'Servicio ofrecido' },
 ];
 
-export default function CreditsScreen({ onOpen }) {
+export default function CreditsScreen() {
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" onPress={() => onOpen('profile')} style={[styles.row, styles.link]}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Mi perfil</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Mis créditos</Text>
             <Text style={styles.muted}>Cada hora de intercambio equivale a un crédito.</Text>
             <View style={styles.balance}>
                 <View style={styles.between}>

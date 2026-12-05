@@ -4,14 +4,9 @@ import { icons } from '../images';
 import { credits, excel, time } from '../services';
 import { colors, styles } from '../styles';
 
-export default function ExchangeDetailScreen({ onBack, onOpen }) {
+export default function ExchangeDetailScreen({ onOpen }) {
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('takenServices')} style={styles.row}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Historial de intercambios</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Detalle del intercambio</Text>
             <Text style={styles.muted}>Intercambio I-018</Text>
             <View style={[styles.badge, { backgroundColor: colors.dark }]}>
                 <Image source={icons.done} accessible={false} />

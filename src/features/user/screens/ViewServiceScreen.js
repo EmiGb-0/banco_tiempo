@@ -4,8 +4,7 @@ import { icons } from '../images';
 import { camera, credits, excel, time } from '../services';
 import { styles } from '../styles';
 
-export default function ViewServiceScreen({ saved = false, service = excel, from, category, onBack, onOpen }) {
-    const backTo = from || (saved ? 'favorites' : 'explore');
+export default function ViewServiceScreen({ saved = false, service = excel, from, category, onOpen }) {
     const facts = [
         ['Duración', time(service.hours)],
         ['Costo', credits(service.hours)],
@@ -14,14 +13,6 @@ export default function ViewServiceScreen({ saved = false, service = excel, from
 
     return (
         <UserLayout contentStyle={{ gap: 10 }}>
-            <View style={styles.between}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Volver" hitSlop={12}
-                    onPress={() => onBack(backTo, { category })}>
-                    <Image source={icons.back} accessible={false} />
-                </Pressable>
-                <Text accessibilityRole="header" style={styles.label}>{saved ? 'Servicio guardado' : 'Ver servicio'}</Text>
-                <Image source={icons.heart} accessible={false} />
-            </View>
             <Image source={service.banner || service.photo} accessible={false} style={local.banner} />
             <View style={styles.stack}>
                 <View style={styles.between}>

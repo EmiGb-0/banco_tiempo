@@ -4,14 +4,9 @@ import { icons } from '../images';
 import { styles } from '../styles';
 import { skills } from './SkillsScreen';
 
-export default function SkillFormScreen({ editing = false, skill = skills[0], onBack, onOpen }) {
+export default function SkillFormScreen({ editing = false, skill = skills[0], onOpen }) {
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('skills')} style={styles.row}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Mis habilidades</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>{editing ? 'Editar habilidad' : 'Registrar habilidad'}</Text>
             <View style={styles.stack}>
                 <Text style={styles.label}>Nombre de la habilidad</Text>
                 <View style={styles.field}>

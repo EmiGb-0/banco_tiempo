@@ -10,17 +10,10 @@ const publications = [
     { service: repair, status: 'Publicado', pending: '1 solicitud pendiente' },
 ];
 
-export default function MyServicesScreen({ onBack, onOpen }) {
+export default function MyServicesScreen({ onOpen }) {
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('profile')} style={styles.row}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Mi perfil</Text>
-            </Pressable>
-            <View style={styles.stack}>
-                <Text accessibilityRole="header" style={styles.title}>Mis servicios</Text>
-                <Text style={styles.muted}>Gestiona tus servicios y solicitudes.</Text>
-            </View>
+            <Text style={styles.muted}>Gestiona tus servicios y solicitudes.</Text>
             <View style={styles.wrap}>
                 {['Todos', 'Publicados', 'Pausados'].map((label) => (
                     <View key={label} style={[styles.chip, label === 'Todos' && styles.selected]}>

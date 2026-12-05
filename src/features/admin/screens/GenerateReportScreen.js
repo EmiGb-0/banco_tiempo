@@ -28,7 +28,6 @@ export default function GenerateReportScreen() {
   return (
     <AdminLayout>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.titulo}>Generar reporte</Text>
         <Text style={styles.subtitulo}>Selecciona las opciones para generar el reporte</Text>
 
         <View style={styles.tarjeta}>
@@ -107,12 +106,6 @@ export default function GenerateReportScreen() {
 }
 
 const styles = StyleSheet.create({
-  titulo: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-    marginBottom: 4,
-  },
   subtitulo: {
     fontSize: 13,
     color: '#64748b',

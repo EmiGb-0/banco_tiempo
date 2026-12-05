@@ -8,10 +8,7 @@ export default function RequestSentScreen({ service = excel, onOpen }) {
     return (
         <UserLayout contentStyle={{ paddingTop: 24 }}>
             <View style={styles.symbol}><Image source={icons.check} accessible={false} /></View>
-            <View style={styles.stack}>
-                <Text accessibilityRole="header" style={styles.title}>Solicitud enviada</Text>
-                <Text style={styles.muted}>{service.person.split(' ')[0]} revisará tu solicitud</Text>
-            </View>
+            <Text style={styles.muted}>{service.person.split(' ')[0]} revisará tu solicitud</Text>
             <View style={[styles.card, styles.photoCard]}>
                 <Image source={service.photo} accessible={false} style={styles.cardPhoto} />
                 <View style={styles.cardContent}>

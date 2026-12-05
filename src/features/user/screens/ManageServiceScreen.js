@@ -11,7 +11,7 @@ import {
     obtenerServicio,
 } from '../../../repositories/serviciosRepository';
 
-export default function ManageServiceScreen({ onBack, onOpen, idServicio }) {
+export default function ManageServiceScreen({ onOpen, idServicio }) {
     const [servicio, setServicio] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [mensaje, setMensaje] = useState('');
@@ -80,10 +80,6 @@ export default function ManageServiceScreen({ onBack, onOpen, idServicio }) {
     if (!servicio) {
         return (
             <UserLayout contentStyle={styles.list}>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('myServices')} style={styles.row}>
-                    <Image source={icons.back} accessible={false} />
-                    <Text style={styles.muted}>Mis servicios</Text>
-                </Pressable>
                 <Text style={styles.heading}>No hay servicios disponibles</Text>
             </UserLayout>
         );
@@ -93,11 +89,6 @@ export default function ManageServiceScreen({ onBack, onOpen, idServicio }) {
 
     return (
         <UserLayout contentStyle={styles.list}>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('myServices')} style={styles.row}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>Mis servicios</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Administrar servicio</Text>
             <Image source={camera.photo} accessible={false} style={local.banner} />
             <View style={styles.badge}>
                 <Image source={servicio.estado === 'Pausado' ? icons.pause : icons.eye} accessible={false} />

@@ -23,7 +23,6 @@ const taken = [
 export default function TakenServicesScreen({ onOpen }) {
     return (
         <UserLayout>
-            <Text accessibilityRole="header" style={styles.title}>Servicios tomados</Text>
             <View style={styles.wrap}>
                 {['Tomados', 'Ofrecidos'].map((label) => (
                     <Pressable accessibilityRole="button" onPress={() => onOpen(label === 'Tomados' ? 'takenServices' : 'offeredServices')} key={label} style={[styles.chip, label === 'Tomados' && styles.selected]}>

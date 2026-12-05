@@ -1,27 +1,16 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
 import { credits, time } from '../services';
 import { styles } from '../styles';
 import { requests } from './RequestsScreen';
 
-const backLabels = {
-    takenServices: 'Servicios tomados',
-    receivedRequests: 'Solicitudes recibidas',
-    requests: 'Mis solicitudes',
-};
-
-export default function RequestDetailScreen({ example = 0, from = 'requests', onBack, onOpen }) {
+export default function RequestDetailScreen({ example = 0 }) {
     const request = requests[example];
     const { service } = request;
 
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => onBack(from)} style={[styles.row, styles.link]}>
-                <Image source={icons.back} accessible={false} />
-                <Text style={styles.muted}>{backLabels[from]}</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Detalle de solicitud</Text>
             <Text style={styles.muted}>Solicitud {request.id} · {example === 1 ? 'Recibida' : 'Enviada'}</Text>
             <View style={[styles.badge, { backgroundColor: request.color }]}>
                 <Image source={request.icon} accessible={false} />

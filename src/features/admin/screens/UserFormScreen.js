@@ -92,7 +92,6 @@ export default function UserFormScreen({ usuario }) {
   return (
     <AdminLayout>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.titulo}>{esEdicion ? 'Editar usuario' : 'Nuevo usuario'}</Text>
         <Text style={styles.subtitulo}>
           {esEdicion ? 'Actualiza los datos del usuario' : 'Alta de usuario en la plataforma'}
         </Text>
@@ -199,7 +198,6 @@ export default function UserFormScreen({ usuario }) {
 }
 
 const styles = StyleSheet.create({
-  titulo: { fontSize: 24, fontWeight: 'bold', color: '#1f2937' },
   subtitulo: { fontSize: 13, color: '#64748b', marginBottom: 14 },
   tarjeta: {
     backgroundColor: '#fff',

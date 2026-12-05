@@ -25,7 +25,6 @@ export default function ReviewsScreen() {
 
     return (
         <UserLayout>
-            <Text accessibilityRole="header" style={styles.title}>Mis calificaciones</Text>
             <Text style={styles.muted}>Valoraciones de intercambios completados.</Text>
 
             {cargando ? (

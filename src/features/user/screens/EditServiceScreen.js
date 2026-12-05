@@ -78,7 +78,6 @@ export default function EditServiceScreen({ onBack, servicio: servicioInicial })
 
     return (
         <UserLayout contentStyle={{ gap: 9 }}>
-            <Text accessibilityRole="header" style={styles.title}>Editar servicio</Text>
 
             <View style={styles.stack}>
                 <Text style={styles.label}>Título del servicio</Text>

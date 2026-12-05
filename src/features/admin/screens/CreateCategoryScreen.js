@@ -75,7 +75,6 @@ export default function CreateCategoryScreen({ categoria }) {
   return (
     <AdminLayout>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.titulo}>{esEdicion ? 'Editar categoría' : 'Nueva categoría'}</Text>
         <Text style={styles.subtitulo}>
           {esEdicion ? 'Modifica los datos de la categoría' : 'Define cómo se agrupan los servicios'}
         </Text>
@@ -154,7 +153,6 @@ export default function CreateCategoryScreen({ categoria }) {
 }
 
 const styles = StyleSheet.create({
-  titulo: { fontSize: 24, fontWeight: 'bold', color: '#1f2937' },
   subtitulo: { fontSize: 13, color: '#64748b', marginBottom: 14 },
   tarjeta: {
     backgroundColor: '#fff',

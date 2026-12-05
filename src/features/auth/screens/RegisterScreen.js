@@ -16,7 +16,6 @@ export default function RegisterScreen({ onSignIn }) {
     return (
         <AuthLayout compact>
             <View style={styles.heading}>
-                <Text accessibilityRole="header" style={styles.title}>Crea tu cuenta</Text>
                 <Text style={styles.description}>Registra tus datos para empezar a intercambiar.</Text>
             </View>
             <View style={styles.registerForm}>

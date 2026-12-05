@@ -45,7 +45,6 @@ export default function RateExchangeScreen({ onBack, onOpen, from = 'takenServic
                 <View style={local.sheet}>
                     <ScrollView contentContainerStyle={local.content}>
                         <View style={local.handle} />
-                        <Text accessibilityRole="header" style={styles.title}>Ya puedes calificar este servicio</Text>
                         <View style={styles.row}>
                             <Image source={photos.lucia} accessible={false} style={local.avatar} />
                             <View style={styles.grow}>

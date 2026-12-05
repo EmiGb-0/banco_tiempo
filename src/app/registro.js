@@ -1,13 +1,20 @@
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, useRouter } from 'expo-router';
 import RegisterScreen from '../features/auth/screens/RegisterScreen';
+import StackBackButton from '../navigation/StackBackButton';
 
 export default function RegistrationRoute() {
     const router = useRouter();
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <>
+            <Stack.Screen options={{
+                title: 'Crea tu cuenta',
+                headerShown: true,
+                headerBackVisible: false,
+                headerShadowVisible: false,
+                headerLeft: () => <StackBackButton onPress={() => router.dismissTo('/')} />,
+            }} />
             <RegisterScreen onSignIn={() => router.dismissTo('/')} />
-        </SafeAreaView>
+        </>
     );
 }
