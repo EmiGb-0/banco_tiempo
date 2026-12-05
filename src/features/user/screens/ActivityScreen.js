@@ -9,11 +9,11 @@ const hours = [
     { label: 'Horas recibidas', count: 2, width: '25%' },
 ];
 
-export default function ActivityScreen({ report = false, onOpen }) {
+export default function ActivityScreen({ report = false, onBack, onOpen }) {
     return (
         <UserLayout>
             {report && (
-                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onOpen('userActivity')} style={styles.row}>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('userActivity')} style={styles.row}>
                     <Image source={icons.back} accessible={false} />
                     <Text style={styles.muted}>Mi actividad</Text>
                 </Pressable>

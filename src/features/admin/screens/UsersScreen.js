@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -19,7 +20,7 @@ export default function UsersScreen({ navigate, onOpen }) {
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState('');
 
-  const cargarUsuarios = async (texto = busqueda) => {
+  const cargarUsuarios = useCallback(async (texto) => {
     try {
       const datos = await obtenerUsuarios(texto);
       setUsuarios(datos);
@@ -28,11 +29,11 @@ export default function UsersScreen({ navigate, onOpen }) {
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     cargarUsuarios(busqueda);
-  }, [busqueda]);
+  }, [cargarUsuarios, busqueda]));
 
   const irA = (screenKey, params) => {
     if (navigate) {

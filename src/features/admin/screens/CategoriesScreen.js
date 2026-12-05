@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -23,7 +24,7 @@ export default function CategoriesScreen({ navigate, onOpen }) {
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState('');
 
-  const cargarCategorias = async (texto = busqueda) => {
+  const cargarCategorias = useCallback(async (texto) => {
     try {
       const datos = await obtenerCategorias(texto);
       setCategorias(datos);
@@ -32,11 +33,11 @@ export default function CategoriesScreen({ navigate, onOpen }) {
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     cargarCategorias(busqueda);
-  }, [busqueda]);
+  }, [cargarCategorias, busqueda]));
 
   const irA = (screenKey, params) => {
     if (navigate) {

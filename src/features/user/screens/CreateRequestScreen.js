@@ -5,12 +5,12 @@ import { credits, excel, time } from '../services';
 import { styles } from '../styles';
 import { requests } from './RequestsScreen';
 
-export default function CreateRequestScreen({ service = excel, backTo = 'requests', from, category, onOpen }) {
+export default function CreateRequestScreen({ service = excel, backTo = 'requests', from, category, onBack, onOpen }) {
     const { date, time: schedule } = requests.find((request) => request.service === service) || requests[0];
 
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onOpen(backTo, { service, from, category })} style={styles.row}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack(backTo, { service, from, category })} style={styles.row}>
                 <Image source={icons.back} accessible={false} />
                 <Text style={styles.muted}>{backTo === 'requests' ? 'Mis solicitudes' : 'Ver servicio'}</Text>
             </Pressable>

@@ -11,12 +11,12 @@ const categories = [
     { name: 'Creatividad', description: 'Fotografía, diseño y otras formas de expresión.' },
 ];
 
-export default function CategoriesScreen({ category = null, onOpen }) {
+export default function CategoriesScreen({ category = null, onBack, onOpen }) {
     if (category) {
         const matching = services.filter((service) => service.category === category.name);
         return (
             <UserLayout>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onOpen('userCategories')} style={styles.row}>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('userCategories')} style={styles.row}>
                     <Image source={icons.back} accessible={false} />
                     <Text style={styles.muted}>Categorías</Text>
                 </Pressable>

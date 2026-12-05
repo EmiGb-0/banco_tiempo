@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
@@ -10,12 +11,12 @@ import {
     obtenerServicio,
 } from '../../../repositories/serviciosRepository';
 
-export default function ManageServiceScreen({ onOpen, idServicio }) {
+export default function ManageServiceScreen({ onBack, onOpen, idServicio }) {
     const [servicio, setServicio] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [mensaje, setMensaje] = useState('');
 
-    const cargar = async () => {
+    const cargar = useCallback(async () => {
         try {
             const dato = await obtenerServicio(idServicio);
             setServicio(dato);
@@ -24,11 +25,11 @@ export default function ManageServiceScreen({ onOpen, idServicio }) {
         } finally {
             setCargando(false);
         }
-    };
-
-    useEffect(() => {
-        cargar();
     }, [idServicio]);
+
+    useFocusEffect(useCallback(() => {
+        cargar();
+    }, [cargar]));
 
     const toggleEstado = async () => {
         if (!servicio) return;
@@ -79,7 +80,7 @@ export default function ManageServiceScreen({ onOpen, idServicio }) {
     if (!servicio) {
         return (
             <UserLayout contentStyle={styles.list}>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onOpen('myServices')} style={styles.row}>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('myServices')} style={styles.row}>
                     <Image source={icons.back} accessible={false} />
                     <Text style={styles.muted}>Mis servicios</Text>
                 </Pressable>
@@ -92,7 +93,7 @@ export default function ManageServiceScreen({ onOpen, idServicio }) {
 
     return (
         <UserLayout contentStyle={styles.list}>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onOpen('myServices')} style={styles.row}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('myServices')} style={styles.row}>
                 <Image source={icons.back} accessible={false} />
                 <Text style={styles.muted}>Mis servicios</Text>
             </Pressable>

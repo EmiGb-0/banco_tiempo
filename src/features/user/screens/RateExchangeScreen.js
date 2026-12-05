@@ -6,7 +6,7 @@ import { colors, styles } from '../styles';
 import TakenServicesScreen from './TakenServicesScreen';
 import { guardarCalificacion } from '../../../repositories/calificacionesRepository';
 
-export default function RateExchangeScreen({ onOpen, from = 'takenServices' }) {
+export default function RateExchangeScreen({ onBack, onOpen, from = 'takenServices' }) {
     const [puntuacion, setPuntuacion] = useState(0);
     const [comentario, setComentario] = useState('');
     const [guardando, setGuardando] = useState(false);
@@ -28,7 +28,7 @@ export default function RateExchangeScreen({ onOpen, from = 'takenServices' }) {
             });
             Alert.alert('¡Gracias por calificar!', 'Tu valoración se guardó en SQLite.');
             onOpen('reviews');
-        } catch (e) {
+        } catch {
             setError('No se pudo guardar la valoración.');
             Alert.alert('Error', 'No se pudo guardar la valoración.');
         } finally {
@@ -96,7 +96,7 @@ export default function RateExchangeScreen({ onOpen, from = 'takenServices' }) {
                                 {guardando ? 'Enviando...' : 'Enviar valoración'}
                             </Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" onPress={() => onOpen(from)} style={styles.link}>
+                        <Pressable accessibilityRole="button" onPress={() => onBack(from)} style={styles.link}>
                             <Text style={[styles.accent, local.cancel]}>Ahora no</Text>
                         </Pressable>
                     </ScrollView>

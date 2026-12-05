@@ -7,7 +7,7 @@ import { colors, styles } from '../styles';
 import { obtenerCategorias } from '../../../repositories/categoriasRepository';
 import { actualizarServicio, obtenerServicio } from '../../../repositories/serviciosRepository';
 
-export default function EditServiceScreen({ onOpen, servicio: servicioInicial }) {
+export default function EditServiceScreen({ onBack, servicio: servicioInicial }) {
     const [idServicio, setIdServicio] = useState(servicioInicial?.id_servicio || null);
     const [titulo, setTitulo] = useState(servicioInicial?.titulo || '');
     const [descripcion, setDescripcion] = useState(servicioInicial?.descripcion || '');
@@ -38,7 +38,7 @@ export default function EditServiceScreen({ onOpen, servicio: servicioInicial })
             }
         }
         cargarDatos();
-    }, []);
+    }, [servicioInicial]);
 
     const guardarCambios = async () => {
         if (!titulo.trim() || !descripcion.trim() || !duracion.trim()) {
@@ -65,8 +65,8 @@ export default function EditServiceScreen({ onOpen, servicio: servicioInicial })
                 duracion_estimada: horasNum,
             });
             Alert.alert('Servicio actualizado', 'Los cambios se guardaron en SQLite.');
-            onOpen('manageService', { idServicio });
-        } catch (error) {
+            onBack('manageService', { idServicio });
+        } catch {
             setMensaje('No se pudieron guardar los cambios.');
             Alert.alert('Error', 'No se pudieron guardar los cambios.');
         } finally {
@@ -183,7 +183,7 @@ export default function EditServiceScreen({ onOpen, servicio: servicioInicial })
 
             <Pressable
                 accessibilityRole="button"
-                onPress={() => onOpen('manageService', { idServicio })}
+                onPress={() => onBack('manageService', { idServicio })}
                 style={[styles.action, styles.outline]}
             >
                 <Text style={[styles.actionText, styles.outlineText]}>Cancelar</Text>

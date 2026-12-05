@@ -11,13 +11,13 @@ const backLabels = {
     requests: 'Mis solicitudes',
 };
 
-export default function RequestDetailScreen({ example = 0, from = 'requests', onOpen }) {
+export default function RequestDetailScreen({ example = 0, from = 'requests', onBack, onOpen }) {
     const request = requests[example];
     const { service } = request;
 
     return (
         <UserLayout>
-            <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => onOpen(from)} style={[styles.row, styles.link]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => onBack(from)} style={[styles.row, styles.link]}>
                 <Image source={icons.back} accessible={false} />
                 <Text style={styles.muted}>{backLabels[from]}</Text>
             </Pressable>
