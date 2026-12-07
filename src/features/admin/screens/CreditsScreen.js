@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
   Alert,
 } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
+import { obtenerResumenCreditos, obtenerMovimientosAdministrativos, registrarAjusteCredito } from '../../../repositories/creditosRepository';
+import { buscarUsuarioParaAjuste } from '../../../repositories/usuariosRepository';
 
 const colores = {
   primario: '#16805f',
@@ -68,16 +70,10 @@ function FilaLista({ icono, titulo, subtitulo, derecha, ultima }) {
   );
 }
 
-const MOVIMIENTOS_INICIALES = [
-  { id: '1', usuario: 'Juan Carlos', concepto: 'Fotografía Profesional', creditos: '+2', positivo: true },
-  { id: '2', usuario: 'Maria Cruz', concepto: 'Segurista industrial', creditos: '−2', positivo: false },
-  { id: '3', usuario: 'Juan Ruiz', concepto: 'Reparación básica de Teléfonos', creditos: '+1', positivo: true },
-  { id: '4', usuario: 'Lucero', concepto: 'Crédito de bienvenida', creditos: '+5', positivo: true },
-];
-
 export default function CreditsScreen() {
-  const [totalCreditos, setTotalCreditos] = useState(4560);
-  const [movimientos, setMovimientos] = useState(MOVIMIENTOS_INICIALES);
+  const [totalCreditos, setTotalCreditos] = useState(0);
+  const [resumen, setResumen] = useState({ otorgados: 0, utilizados: 0 });
+  const [movimientos, setMovimientos] = useState([]);
   const [verTodos, setVerTodos] = useState(false);
   const [mostrarAjuste, setMostrarAjuste] = useState(false);
   const [usuario, setUsuario] = useState('');
@@ -85,151 +81,73 @@ export default function CreditsScreen() {
   const [motivo, setMotivo] = useState('');
   const [sumar, setSumar] = useState(true);
   const [mensaje, setMensaje] = useState('');
+  const [cargando, setCargando] = useState(true);
 
-  const aplicarAjuste = () => {
+  const cargar = async () => {
+    try {
+      const [datos, lista] = await Promise.all([obtenerResumenCreditos(), obtenerMovimientosAdministrativos()]);
+      setResumen(datos);
+      setTotalCreditos(datos.otorgados - datos.utilizados);
+      setMovimientos(lista);
+    } catch (error) { console.error('Error al cargar créditos administrativos:', error); }
+    finally { setCargando(false); }
+  };
+  useEffect(() => { cargar(); }, []);
+
+  const aplicarAjuste = async () => {
     const num = Number(cantidad);
-    if (!usuario.trim() || Number.isNaN(num) || num <= 0) {
-      setMensaje('Ingresa un usuario y una cantidad mayor a 0.');
+    if (!usuario.trim() || !Number.isInteger(num) || num <= 0) {
+      setMensaje('Ingresa un usuario y una cantidad entera de créditos mayor a cero.');
       Alert.alert('Datos incompletos', 'Ingresa un usuario y una cantidad válida.');
       return;
     }
-
-    const nuevoTotal = sumar ? totalCreditos + num : Math.max(0, totalCreditos - num);
-    const nuevoMov = {
-      id: Date.now().toString(),
-      usuario: usuario.trim(),
-      concepto: motivo.trim() || 'Ajuste administrativo',
-      creditos: `${sumar ? '+' : '−'}${num}`,
-      positivo: sumar,
-    };
-
-    setTotalCreditos(nuevoTotal);
-    setMovimientos([nuevoMov, ...movimientos]);
-    setUsuario('');
-    setCantidad('');
-    setMotivo('');
-    setMostrarAjuste(false);
-    setMensaje('Ajuste de créditos aplicado correctamente.');
-    Alert.alert('Créditos ajustados', 'El movimiento se registró correctamente.');
+    try {
+      const encontrado = await buscarUsuarioParaAjuste(usuario);
+      if (!encontrado) { setMensaje('No se encontró el usuario indicado.'); return; }
+      await registrarAjusteCredito({
+        id_usuario: encontrado.id_usuario,
+        tipo_movimiento: sumar ? 'Credito' : 'Debito',
+        cantidad: num,
+        descripcion: motivo.trim() || 'Ajuste administrativo',
+      });
+      setUsuario(''); setCantidad(''); setMotivo(''); setMostrarAjuste(false);
+      setMensaje(`Ajuste aplicado a ${encontrado.nombre} ${encontrado.apellido_paterno}.`);
+      Alert.alert('Créditos ajustados', 'El movimiento se guardó en SQLite.');
+      await cargar();
+    } catch (error) {
+      setMensaje(error?.message || 'No se pudo aplicar el ajuste.');
+      Alert.alert('No se pudo aplicar', error?.message || 'Ocurrió un error.');
+    }
   };
-
-  const listaVisible = verTodos ? movimientos : movimientos.slice(0, 3);
+  const listaVisible = verTodos ? movimientos : movimientos.slice(0, 5);
 
   return (
     <AdminLayout>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 32, gap: espacio.lg }}
-      >
-        <View style={estilos.header}>
-          <Text style={estilos.titulo}>Créditos</Text>
-          <Text style={estilos.subtitulo}>Control de horas de la comunidad</Text>
-        </View>
-
-        <View style={estilos.banner}>
-          <Text style={estilos.bannerEtiqueta}>Créditos en circulación</Text>
-          <Text style={estilos.bannerValor}>{totalCreditos.toLocaleString('en-US')}</Text>
-          <Text style={estilos.bannerEtiqueta}>1 hora de servicio = 1 crédito</Text>
-        </View>
-
-        <View style={estilos.grid}>
-          <StatCard etiqueta="Otorgados este mes" valor="+320" detalle="Bienvenida y bonos" />
-          <StatCard etiqueta="Intercambiados" valor="1,248" detalle="Entre usuarios" />
-        </View>
-
-        <Seccion titulo="Configuración">
-          <Tarjeta style={{ paddingVertical: 4 }}>
-            <FilaLista
-              icono="☺"
-              titulo="Créditos de bienvenida"
-              subtitulo="Se entregan al registrarse"
-              derecha={<Text style={estilos.valor}>5</Text>}
-            />
-            <FilaLista
-              icono="◷"
-              titulo="Equivalencia por hora"
-              subtitulo="Cálculo automático del servicio"
-              derecha={<Text style={estilos.valor}>1</Text>}
-              ultima
-            />
-          </Tarjeta>
-        </Seccion>
-
-        <Seccion
-          titulo="Movimientos recientes"
-          accion={verTodos ? 'Ver menos' : 'Ver todo'}
-          onAccion={() => setVerTodos(!verTodos)}
-        >
-          <Tarjeta style={{ paddingVertical: 4 }}>
-            {listaVisible.map((m, i) => (
-              <FilaLista
-                key={m.id}
-                icono={m.positivo ? '↗' : '↙'}
-                titulo={m.usuario}
-                subtitulo={m.concepto}
-                ultima={i === listaVisible.length - 1}
-                derecha={
-                  <Text style={[estilos.valor, !m.positivo && { color: colores.rojo }]}>
-                    {m.creditos}
-                  </Text>
-                }
-              />
-            ))}
-          </Tarjeta>
-        </Seccion>
-
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, gap: espacio.lg }}>
+        <View style={estilos.header}><Text style={estilos.titulo}>Créditos</Text><Text style={estilos.subtitulo}>Control de horas de la comunidad</Text></View>
+        <View style={estilos.banner}><Text style={estilos.bannerEtiqueta}>Saldo neto de créditos</Text><Text style={estilos.bannerValor}>{Math.round(totalCreditos).toLocaleString('es-MX')}</Text><Text style={estilos.bannerEtiqueta}>1 hora de servicio = 1 crédito</Text></View>
+        <View style={estilos.grid}><StatCard etiqueta="Créditos otorgados" valor={Math.round(resumen.otorgados)} detalle="Intercambios y ajustes" /><StatCard etiqueta="Créditos utilizados" valor={Math.round(resumen.utilizados)} detalle="Servicios recibidos" /></View>
         {mensaje ? <Text style={estilos.mensaje}>{mensaje}</Text> : null}
-
-        {mostrarAjuste && (
-          <Tarjeta style={{ gap: espacio.sm }}>
-            <Text style={componentEstilos.seccionTitulo}>Nuevo ajuste</Text>
-            <TextInput
-              style={estilos.input}
-              placeholder="Nombre del usuario"
-              value={usuario}
-              onChangeText={setUsuario}
-            />
-            <TextInput
-              style={estilos.input}
-              placeholder="Cantidad de créditos"
-              keyboardType="numeric"
-              value={cantidad}
-              onChangeText={setCantidad}
-            />
-            <TextInput
-              style={estilos.input}
-              placeholder="Motivo (opcional)"
-              value={motivo}
-              onChangeText={setMotivo}
-            />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable
-                onPress={() => setSumar(true)}
-                style={[estilos.chip, sumar && estilos.chipActivo]}
-              >
-                <Text style={sumar ? estilos.chipTextoActivo : estilos.chipTexto}>+ Sumar</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setSumar(false)}
-                style={[estilos.chip, !sumar && estilos.chipActivo]}
-              >
-                <Text style={!sumar ? estilos.chipTextoActivo : estilos.chipTexto}>− Restar</Text>
-              </Pressable>
-            </View>
-            <Pressable style={estilos.botonPrimario} onPress={aplicarAjuste}>
-              <Text style={estilos.botonPrimarioTexto}>Aplicar ajuste</Text>
-            </Pressable>
+        <Seccion titulo="Movimientos registrados" accion={verTodos ? 'Ver menos' : 'Ver todo'} onAccion={() => setVerTodos(!verTodos)}>
+          <Tarjeta style={{ paddingVertical: 4 }}>
+            {cargando ? <Text style={estilos.filaSubtitulo}>Cargando movimientos...</Text> : listaVisible.length ? listaVisible.map((m, i) => {
+              const positivo = m.tipo_movimiento === 'Credito';
+              return <FilaLista key={`${m.id_usuario}-${m.id}-${i}`} icono={positivo ? '↗' : '↙'} titulo={m.usuario} subtitulo={`${m.servicio || m.descripcion} · ${String(m.fecha).slice(0, 10)}`} ultima={i === listaVisible.length - 1} derecha={<Text style={[estilos.valor, !positivo && { color: colores.rojo }]}>{positivo ? '+' : '−'}{Math.round(Number(m.cantidad))}</Text>} />;
+            }) : <Text style={estilos.filaSubtitulo}>No hay movimientos registrados.</Text>}
           </Tarjeta>
-        )}
-
-        <Pressable
-          style={estilos.botonSecundario}
-          onPress={() => setMostrarAjuste(!mostrarAjuste)}
-        >
-          <Text style={estilos.botonSecundarioTexto}>
-            {mostrarAjuste ? 'Cerrar ajuste' : 'Ajustar créditos'}
-          </Text>
-        </Pressable>
+        </Seccion>
+        {mostrarAjuste && <Tarjeta style={{ gap: espacio.sm }}>
+          <Text style={componentEstilos.seccionTitulo}>Nuevo ajuste</Text>
+          <TextInput style={estilos.input} placeholder="Correo o nombre completo del usuario" value={usuario} onChangeText={setUsuario} />
+          <TextInput style={estilos.input} placeholder="Cantidad entera de créditos" keyboardType="number-pad" value={cantidad} onChangeText={setCantidad} />
+          <TextInput style={estilos.input} placeholder="Motivo (opcional)" value={motivo} onChangeText={setMotivo} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Pressable onPress={() => setSumar(true)} style={[estilos.chip, sumar && estilos.chipActivo]}><Text style={sumar ? estilos.chipTextoActivo : estilos.chipTexto}>+ Sumar</Text></Pressable>
+            <Pressable onPress={() => setSumar(false)} style={[estilos.chip, !sumar && estilos.chipActivo]}><Text style={!sumar ? estilos.chipTextoActivo : estilos.chipTexto}>− Restar</Text></Pressable>
+          </View>
+          <Pressable style={estilos.botonPrimario} onPress={aplicarAjuste}><Text style={estilos.botonPrimarioTexto}>Aplicar ajuste</Text></Pressable>
+        </Tarjeta>}
+        <Pressable style={estilos.botonSecundario} onPress={() => setMostrarAjuste(!mostrarAjuste)}><Text style={estilos.botonSecundarioTexto}>{mostrarAjuste ? 'Cerrar ajuste' : 'Ajustar créditos'}</Text></Pressable>
       </ScrollView>
     </AdminLayout>
   );

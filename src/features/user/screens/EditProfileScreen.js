@@ -6,7 +6,7 @@ import { colors, styles } from '../styles';
 import { actualizarUsuario, obtenerResumenUsuario } from '../../../repositories/usuariosRepository';
 
 export default function EditProfileScreen({ onBack, onOpen, currentUser, onUpdateUser }) {
-    const idUsuario = currentUser?.id_usuario || 2;
+    const idUsuario = currentUser?.id_usuario;
     const [nombre, setNombre] = useState(currentUser?.nombre || '');
     const [apellidoPaterno, setApellidoPaterno] = useState(currentUser?.apellido_paterno || '');
     const [correo, setCorreo] = useState(currentUser?.correo || '');

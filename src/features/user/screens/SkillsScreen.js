@@ -8,21 +8,16 @@ import {
     obtenerHabilidadesUsuario,
 } from '../../../repositories/habilidadesRepository';
 
-export const skills = [
-    { name: 'Fotografía móvil', category: 'Creatividad', level: 'Intermedio', description: 'Composición y retratos con luz natural.' },
-    { name: 'Edición de imágenes', category: 'Creatividad', level: 'Intermedio', description: 'Ajustes de color y retoque con Photoshop.' },
-    { name: 'Reparación de computadoras', category: 'Tecnología', level: 'Básico', description: 'Mantenimiento preventivo y diagnóstico inicial.' },
-];
-
 export default function SkillsScreen({ onBack, onOpen, currentUser }) {
     const [lista, setLista] = useState([]);
     const [cargando, setCargando] = useState(true);
-    const idUsuario = currentUser?.id_usuario || 2;
+    const idUsuario = currentUser?.id_usuario;
 
     const cargar = () => {
+        setCargando(true);
         obtenerHabilidadesUsuario(idUsuario)
             .then(setLista)
-            .catch(() => {})
+            .catch((error) => { console.error('Error al cargar habilidades:', error); Alert.alert('Error', 'No se pudieron cargar tus habilidades.'); })
             .finally(() => setCargando(false));
     };
 
@@ -56,6 +51,8 @@ export default function SkillsScreen({ onBack, onOpen, currentUser }) {
             <Text style={styles.muted}>Talentos que puedes compartir en tus servicios.</Text>
             {cargando ? (
                 <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 20 }} />
+            ) : lista.length === 0 ? (
+                <Text style={styles.muted}>Aún no has registrado habilidades. Agrega una para que otros conozcan tus talentos.</Text>
             ) : lista.map((hab) => (
                 <View key={hab.id_habilidad} style={[styles.card, styles.padded]}>
                     <Text style={styles.caption}>{hab.categoria_nombre}</Text>

@@ -1,92 +1,47 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { camera, excel } from '../services';
-import { colors, styles } from '../styles';
+import { styles, colors } from '../styles';
+import { obtenerSaldoCreditos, obtenerMovimientosCreditos } from '../../../repositories/creditosRepository';
+import { obtenerServiciosOfrecidos, obtenerServiciosTomados } from '../../../repositories/serviciosRepository';
 
-const hours = [
-    { label: 'Horas ofrecidas', count: 6, width: '75%' },
-    { label: 'Horas recibidas', count: 2, width: '25%' },
-];
-
-export default function ActivityScreen({ report = false, onOpen }) {
-    return (
-        <UserLayout>
-            <Text style={styles.muted}>Septiembre de 2026</Text>
-            {report ? (
-                <View style={[styles.panel, styles.row, styles.padded]}>
-                    <View style={styles.grow}><Text style={styles.small}>Créditos ganados</Text><Text style={styles.heading}>+6</Text></View>
-                    <View style={styles.grow}><Text style={styles.small}>Créditos usados</Text><Text style={styles.heading}>−2</Text></View>
-                </View>
-            ) : (
-                <>
-                    <Pressable accessibilityRole="button" accessibilityLabel={'Mis créditos'} onPress={() => onOpen('userCredits')} style={styles.balance}>
-                        <View style={styles.between}>
-                            <Text style={[styles.body, styles.white, styles.grow]}>Tus créditos disponibles</Text>
-                            <Image source={icons.clockWhite} accessible={false} />
-                        </View>
-                        <Text style={styles.amount}>8 <Text style={[styles.body, styles.white]}>créditos de tiempo</Text></Text>
-                    </Pressable>
-                    <View style={local.summary}>
-                        <View style={local.stat}>
-                            <View style={styles.between}>
-                                <Text style={styles.heading}>3</Text>
-                                <Image source={icons.handshake} accessible={false} />
-                            </View>
-                            <Text style={styles.small}>Servicios ofrecidos</Text>
-                        </View>
-                        <View style={local.stat}>
-                            <View style={styles.between}>
-                                <Text style={styles.heading}>1</Text>
-                                <Image source={icons.book} accessible={false} />
-                            </View>
-                            <Text style={styles.small}>Servicios solicitados y completados</Text>
-                        </View>
-                    </View>
-                </>
-            )}
-            <View style={[styles.card, local.chart]}>
-                <View style={styles.between}>
-                    <Text style={[styles.label, styles.grow]}>Horas intercambiadas</Text>
-                    <Text style={styles.heading}>8 h</Text>
-                </View>
-                {hours.map(({ label, count, width }) => (
-                    <View key={label} style={styles.stack}>
-                        <View style={styles.between}>
-                            <Text style={styles.small}>{label}</Text>
-                            <Text style={styles.credit}>{count} h</Text>
-                        </View>
-                        <View style={local.track}><View style={[local.bar, { width }]} /></View>
-                    </View>
-                ))}
-            </View>
-            {report ? (
-                <>
-                    <Text style={styles.section}>Actividad reciente</Text>
-                    <View style={[styles.card, styles.padded]}>
-                        <Text style={styles.label}>{excel.name}</Text>
-                        <Text style={styles.small}>30 sep 2026 · Servicio tomado</Text>
-                        <Text style={styles.credit}>−2 créditos</Text>
-                    </View>
-                    <View style={[styles.card, styles.padded]}>
-                        <Text style={styles.label}>{camera.name}</Text>
-                        <Text style={styles.small}>26 sep 2026 · Servicio ofrecido</Text>
-                        <Text style={styles.credit}>+2 créditos</Text>
-                    </View>
-                </>
-            ) : (
-                <Pressable accessibilityRole="button" onPress={() => onOpen('userReport')} style={[styles.action, styles.outline]}>
-                    <Text style={[styles.actionText, styles.outlineText]}>Ver reporte personal</Text>
-                </Pressable>
-            )}
-        </UserLayout>
-    );
+export default function ActivityScreen({ report = false, onOpen, currentUser }) {
+  const [saldo, setSaldo] = useState(0);
+  const [ofrecidos, setOfrecidos] = useState([]);
+  const [tomados, setTomados] = useState([]);
+  const [movimientos, setMovimientos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      try {
+        const id = currentUser?.id_usuario;
+        const [s, o, t, m] = await Promise.all([obtenerSaldoCreditos(id), obtenerServiciosOfrecidos(id), obtenerServiciosTomados(id), obtenerMovimientosCreditos(id)]);
+        if (activo) { setSaldo(s); setOfrecidos(o); setTomados(t); setMovimientos(m); }
+      } catch (error) { console.error('Error al cargar actividad:', error); }
+      finally { if (activo) setCargando(false); }
+    }
+    cargar(); return () => { activo = false; };
+  }, [currentUser?.id_usuario]);
+  const ganados = movimientos.filter(m => m.tipo_movimiento === 'Credito').reduce((sum, m) => sum + Number(m.cantidad), 0);
+  const usados = movimientos.filter(m => m.tipo_movimiento === 'Debito').reduce((sum, m) => sum + Number(m.cantidad), 0);
+  return <UserLayout>
+    <Text style={styles.muted}>Resumen de tu actividad en Banco de Tiempo.</Text>
+    {cargando ? <ActivityIndicator size="large" color={colors.accent} /> : report ? <View style={[styles.panel, styles.row, styles.padded]}>
+      <View style={styles.grow}><Text style={styles.small}>Créditos ganados</Text><Text style={styles.heading}>+{Math.round(ganados)}</Text></View>
+      <View style={styles.grow}><Text style={styles.small}>Créditos usados</Text><Text style={styles.heading}>−{Math.round(usados)}</Text></View>
+    </View> : <>
+      <Pressable onPress={() => onOpen('userCredits')} style={styles.balance}><View style={styles.between}><Text style={[styles.body, styles.white, styles.grow]}>Tus créditos disponibles</Text><Image source={icons.clockWhite} accessible={false} /></View><Text style={styles.amount}>{Math.round(saldo)} <Text style={[styles.body, styles.white]}>créditos de tiempo</Text></Text></Pressable>
+      <View style={styles.row}>
+        <View style={[styles.card, styles.grow, styles.padded]}><Text style={styles.heading}>{ofrecidos.length}</Text><Text style={styles.small}>Servicios ofrecidos</Text></View>
+        <View style={[styles.card, styles.grow, styles.padded]}><Text style={styles.heading}>{tomados.length}</Text><Text style={styles.small}>Servicios solicitados</Text></View>
+      </View>
+    </>}
+    <View style={[styles.card, styles.padded]}><Text style={styles.label}>Actividad reciente</Text>
+      {movimientos.slice(0, 5).map((m, index) => <View key={`${m.origen}-${m.id}`} style={[styles.between, { paddingVertical: 8 }]}><View style={styles.grow}><Text style={styles.body}>{m.servicio || m.descripcion}</Text><Text style={styles.small}>{String(m.fecha).slice(0, 10)}</Text></View><Text style={styles.accent}>{m.tipo_movimiento === 'Credito' ? '+' : '−'}{Math.round(Number(m.cantidad))}</Text></View>)}
+      {!movimientos.length ? <Text style={styles.muted}>Todavía no hay movimientos registrados.</Text> : null}
+    </View>
+    {!report ? <Pressable onPress={() => onOpen('userReport')} style={[styles.action, styles.outline]}><Text style={[styles.actionText, styles.outlineText]}>Ver reporte personal</Text></Pressable> : null}
+  </UserLayout>;
 }
-
-const local = StyleSheet.create({
-    summary: { flexDirection: 'row', gap: 12 },
-    stat: { flex: 1, backgroundColor: colors.sand, borderRadius: 12, padding: 14, gap: 6 },
-    chart: { padding: 14, gap: 12 },
-    track: { height: 8, borderRadius: 4, backgroundColor: colors.mint },
-    bar: { height: '100%', borderRadius: 4, backgroundColor: colors.green },
-});

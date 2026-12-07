@@ -28,6 +28,7 @@ export default function SkillFormScreen({ editing = false, skill, onBack, onOpen
     }, []);
 
     const guardar = async () => {
+        if (!currentUser?.id_usuario) { setError('Tu sesión no está disponible. Vuelve a iniciar sesión.'); return; }
         if (!nombre.trim() || !descripcion.trim()) {
             setError('Nombre y descripción son obligatorios.');
             return;
@@ -36,7 +37,7 @@ export default function SkillFormScreen({ editing = false, skill, onBack, onOpen
         setError('');
         try {
             await guardarHabilidadUsuario({
-                id_usuario: currentUser?.id_usuario || 2,
+                id_usuario: currentUser?.id_usuario,
                 id_habilidad_existente: editing ? skill?.id_habilidad : null,
                 id_categoria: idCategoria,
                 nombre,
@@ -46,7 +47,7 @@ export default function SkillFormScreen({ editing = false, skill, onBack, onOpen
             Alert.alert('Habilidad guardada', 'Tu habilidad se registró correctamente.');
             onOpen('skills');
         } catch (e) {
-            setError('No se pudo guardar la habilidad.');
+            setError(e?.message || 'No se pudo guardar la habilidad.');
         } finally {
             setGuardando(false);
         }

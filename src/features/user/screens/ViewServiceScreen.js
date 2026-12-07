@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { credits, excel, time } from '../services';
+import { credits, time } from '../services';
 import { styles } from '../styles';
 import {
     agregarFavorito,
@@ -12,7 +12,7 @@ import {
 
 export default function ViewServiceScreen({
     saved = false,
-    service = excel,
+    service = null,
     from,
     category,
     onBack,
@@ -20,18 +20,18 @@ export default function ViewServiceScreen({
     currentUser,
 }) {
     const backTo = from || (saved ? 'favorites' : 'explore');
-    const idUsuario = currentUser?.id_usuario || 2;
+    const idUsuario = currentUser?.id_usuario;
     const idServicio = service?.id_servicio;
     const [favorito, setFavorito] = useState(saved);
 
     useEffect(() => {
-        if (idServicio) {
-            esFavorito(idUsuario, idServicio).then(setFavorito).catch(() => {});
+        if (idServicio && idUsuario) {
+            esFavorito(idUsuario, idServicio).then(setFavorito).catch((error) => console.error('Error al consultar favorito:', error));
         }
     }, [idUsuario, idServicio]);
 
     const toggleFavorito = async () => {
-        if (!idServicio) return;
+        if (!idServicio || !idUsuario) { Alert.alert('Favoritos', 'Inicia sesión para guardar servicios.'); return; }
         if (favorito) {
             await quitarFavorito(idUsuario, idServicio);
             setFavorito(false);
@@ -42,6 +42,10 @@ export default function ViewServiceScreen({
             Alert.alert('Favoritos', 'Servicio guardado en tus favoritos.');
         }
     };
+
+    if (!service) {
+        return <UserLayout><Text style={styles.muted}>No se encontró el servicio seleccionado. Regresa a Explorar y elige un servicio disponible.</Text></UserLayout>;
+    }
 
     const horas = Number(service.hours || service.duracion_estimada) || 1;
     const titulo = service.name || service.titulo;
@@ -69,7 +73,7 @@ export default function ViewServiceScreen({
                     <Image source={favorito ? icons.saved : icons.heart} accessible={false} />
                 </Pressable>
             </View>
-            <Image source={service.banner || service.photo || excel.photo} accessible={false} style={local.banner} />
+            <Image source={service.banner || service.photo} accessible={false} style={local.banner} />
             <View style={styles.stack}>
                 <Text style={styles.accent}>{categoria}</Text>
                 <Text style={styles.heading}>{titulo}</Text>

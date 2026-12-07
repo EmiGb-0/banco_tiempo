@@ -8,7 +8,10 @@ let dbPromise = null;
  */
 export async function getDB() {
   if (!dbPromise) {
-    dbPromise = inicializarBD();
+    dbPromise = inicializarBD().catch((error) => {
+      dbPromise = null;
+      throw error;
+    });
   }
   return dbPromise;
 }
@@ -78,7 +81,7 @@ async function inicializarBD() {
           id_categoria INTEGER NOT NULL,
           titulo TEXT NOT NULL,
           descripcion TEXT NOT NULL,
-          duracion_estimada REAL NOT NULL,
+          duracion_estimada INTEGER NOT NULL,
           modalidad TEXT NOT NULL,
           estado TEXT NOT NULL DEFAULT 'Publicado',
           fecha_publicacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -107,7 +110,7 @@ async function inicializarBD() {
           id_solicitud INTEGER PRIMARY KEY AUTOINCREMENT,
           id_servicio INTEGER NOT NULL,
           id_solicitante INTEGER NOT NULL,
-          horas_solicitadas REAL NOT NULL,
+          horas_solicitadas INTEGER NOT NULL,
           mensaje TEXT,
           fecha_solicitud TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
           estado TEXT NOT NULL DEFAULT 'Pendiente',
@@ -119,8 +122,8 @@ async function inicializarBD() {
           id_intercambio INTEGER PRIMARY KEY AUTOINCREMENT,
           id_solicitud INTEGER NOT NULL UNIQUE,
           fecha_programada TEXT NOT NULL,
-          horas_acordadas REAL NOT NULL,
-          horas_realizadas REAL,
+          horas_acordadas INTEGER NOT NULL,
+          horas_realizadas INTEGER,
           confirmado_solicitante INTEGER NOT NULL DEFAULT 0,
           confirmado_proveedor INTEGER NOT NULL DEFAULT 0,
           estado TEXT NOT NULL DEFAULT 'Programado',
@@ -133,7 +136,7 @@ async function inicializarBD() {
           id_usuario INTEGER NOT NULL,
           id_intercambio INTEGER NOT NULL,
           tipo_movimiento TEXT NOT NULL,
-          cantidad REAL NOT NULL,
+          cantidad INTEGER NOT NULL,
           descripcion TEXT,
           fecha_movimiento TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
           FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
@@ -312,6 +315,208 @@ async function inicializarBD() {
       `);
 
       await db.execAsync('PRAGMA user_version = 4;');
+    });
+  }
+
+  // Version 5: índices y tablas auxiliares para ajustes locales y avisos.
+  if (version < 5) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_servicios_estado_categoria
+          ON servicios(estado, id_categoria);
+        CREATE INDEX IF NOT EXISTS idx_servicios_usuario
+          ON servicios(id_usuario);
+        CREATE INDEX IF NOT EXISTS idx_solicitudes_solicitante
+          ON solicitudes(id_solicitante, estado);
+        CREATE INDEX IF NOT EXISTS idx_solicitudes_servicio
+          ON solicitudes(id_servicio, estado);
+        CREATE INDEX IF NOT EXISTS idx_movimientos_usuario
+          ON movimientos_credito(id_usuario, fecha_movimiento);
+        CREATE INDEX IF NOT EXISTS idx_calificaciones_evaluado
+          ON calificaciones(id_evaluado);
+
+        CREATE TABLE IF NOT EXISTS ajustes_credito (
+          id_ajuste INTEGER PRIMARY KEY AUTOINCREMENT,
+          id_usuario INTEGER NOT NULL,
+          tipo_movimiento TEXT NOT NULL CHECK (tipo_movimiento IN ('Credito', 'Debito')),
+          cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+          descripcion TEXT NOT NULL,
+          fecha_ajuste TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+        );
+
+        CREATE TABLE IF NOT EXISTS avisos (
+          id_aviso INTEGER PRIMARY KEY AUTOINCREMENT,
+          id_usuario INTEGER,
+          titulo TEXT NOT NULL,
+          descripcion TEXT NOT NULL,
+          fecha_publicacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          activo INTEGER NOT NULL DEFAULT 1,
+          FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+        );
+
+        PRAGMA user_version = 5;
+      `);
+    });
+  }
+
+  // Version 6: crédito inicial de bienvenida para participantes existentes.
+  if (version < 6) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        INSERT INTO ajustes_credito (id_usuario, tipo_movimiento, cantidad, descripcion)
+        SELECT u.id_usuario, 'Credito', 5, 'Crédito de bienvenida'
+        FROM usuarios u
+        WHERE u.id_rol = 2
+          AND NOT EXISTS (
+            SELECT 1 FROM ajustes_credito a
+            WHERE a.id_usuario = u.id_usuario
+              AND a.descripcion = 'Crédito de bienvenida'
+          );
+        PRAGMA user_version = 6;
+      `);
+    });
+  }
+
+
+  // Version 7: créditos y tiempos enteros, más categorías y servicios de Ingeniería en Sistemas.
+  if (version < 7) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        -- Los registros de demostración anteriores tenían fracciones de hora/crédito.
+        UPDATE servicios SET duracion_estimada = CAST(ROUND(duracion_estimada) AS INTEGER);
+        UPDATE solicitudes SET horas_solicitadas = CAST(ROUND(horas_solicitadas) AS INTEGER);
+        UPDATE intercambios SET horas_acordadas = CAST(ROUND(horas_acordadas) AS INTEGER);
+        UPDATE intercambios SET horas_realizadas = CAST(ROUND(horas_realizadas) AS INTEGER)
+          WHERE horas_realizadas IS NOT NULL;
+        UPDATE movimientos_credito SET cantidad = CAST(ROUND(cantidad) AS INTEGER);
+        UPDATE ajustes_credito SET cantidad = CAST(ROUND(cantidad) AS INTEGER);
+
+        INSERT OR IGNORE INTO categorias (nombre, descripcion, icono, color, estado) VALUES
+          ('Ciberseguridad', 'Seguridad informática, protección de sistemas y análisis de vulnerabilidades', '⌑', '#a33b45', 'Activa'),
+          ('Desarrollo móvil', 'Creación de aplicaciones móviles para Android e iOS', '▣', '#5276a7', 'Activa'),
+          ('Ciencia de datos', 'Análisis de datos, estadística y aprendizaje automático', '▤', '#8b6a9f', 'Activa'),
+          ('Sistemas operativos y servidores', 'Administración de Linux, Windows Server y servicios de red', '⌘', '#667085', 'Activa'),
+          ('Computación en la nube y DevOps', 'Despliegue, contenedores, integración continua y servicios cloud', '☁', '#398b9b', 'Activa');
+
+        INSERT OR IGNORE INTO habilidades (id_categoria, nombre, descripcion)
+        SELECT c.id_categoria, h.nombre, h.descripcion
+        FROM categorias c JOIN (
+          SELECT 'Programacion' AS categoria, 'JavaScript avanzado' AS nombre, 'Programación con JavaScript y manejo de asincronía' AS descripcion
+          UNION ALL SELECT 'Programacion', 'C#', 'Programación orientada a objetos con C#'
+          UNION ALL SELECT 'Programacion', 'Estructuras de datos y algoritmos', 'Implementación de listas, pilas, colas, árboles y algoritmos'
+          UNION ALL SELECT 'Ciberseguridad', 'Seguridad de aplicaciones', 'Buenas prácticas para proteger aplicaciones'
+          UNION ALL SELECT 'Ciberseguridad', 'Análisis básico de vulnerabilidades', 'Identificación de riesgos comunes en sistemas'
+          UNION ALL SELECT 'Desarrollo móvil', 'React Native y Expo', 'Desarrollo de aplicaciones móviles multiplataforma'
+          UNION ALL SELECT 'Desarrollo móvil', 'Diseño de interfaces móviles', 'Diseño de pantallas y navegación móvil'
+          UNION ALL SELECT 'Ciencia de datos', 'Python para análisis de datos', 'Procesamiento y análisis de conjuntos de datos'
+          UNION ALL SELECT 'Ciencia de datos', 'SQL y consultas analíticas', 'Consultas y reportes para análisis de información'
+          UNION ALL SELECT 'Sistemas operativos y servidores', 'Linux', 'Uso y administración básica de sistemas Linux'
+          UNION ALL SELECT 'Sistemas operativos y servidores', 'Windows Server', 'Configuración de usuarios y servicios en Windows Server'
+          UNION ALL SELECT 'Computación en la nube y DevOps', 'Docker', 'Contenedores para aplicaciones y entornos de desarrollo'
+          UNION ALL SELECT 'Computación en la nube y DevOps', 'Despliegue de aplicaciones', 'Publicación y configuración de aplicaciones en la nube'
+        ) h ON h.categoria = c.nombre
+        WHERE NOT EXISTS (
+          SELECT 1 FROM habilidades existente
+          WHERE existente.id_categoria = c.id_categoria AND existente.nombre = h.nombre
+        );
+
+        INSERT OR IGNORE INTO servicios
+          (id_usuario, id_categoria, titulo, descripcion, duracion_estimada, modalidad, estado)
+        SELECT datos.id_usuario, c.id_categoria, datos.titulo, datos.descripcion,
+               datos.duracion, datos.modalidad, 'Publicado'
+        FROM (
+          SELECT 7 AS id_usuario, 'Programacion' AS categoria, 'Asesoría de estructuras de datos' AS titulo,
+                 'Explicación práctica de listas enlazadas, pilas, colas y árboles en Python.' AS descripcion, 2 AS duracion, 'Virtual' AS modalidad
+          UNION ALL SELECT 6, 'Desarrollo móvil', 'Introducción a React Native', 'Apoyo para crear pantallas móviles y navegar entre ellas usando Expo.', 2, 'Virtual'
+          UNION ALL SELECT 5, 'Sistemas operativos y servidores', 'Instalación y configuración de Linux', 'Ayuda para instalar una distribución Linux y conocer sus comandos básicos.', 2, 'Presencial'
+          UNION ALL SELECT 3, 'Ciencia de datos', 'Análisis de datos con Python', 'Asesoría para limpiar datos, realizar operaciones y generar gráficas sencillas.', 2, 'Virtual'
+          UNION ALL SELECT 2, 'Ciberseguridad', 'Buenas prácticas de ciberseguridad', 'Revisión de contraseñas, permisos y medidas básicas para proteger cuentas y aplicaciones.', 1, 'Virtual'
+          UNION ALL SELECT 4, 'Desarrollo web', 'Maquetación web adaptable', 'Apoyo para construir páginas responsivas con HTML, CSS y Flexbox.', 2, 'Virtual'
+          UNION ALL SELECT 5, 'Redes y soporte', 'Diagnóstico de problemas de red', 'Identificación de fallas de conectividad y configuración básica de redes locales.', 1, 'Presencial'
+          UNION ALL SELECT 7, 'Computación en la nube y DevOps', 'Introducción a Docker', 'Explicación de imágenes, contenedores y ejecución de una aplicación sencilla.', 2, 'Virtual'
+        ) datos
+        JOIN categorias c ON c.nombre = datos.categoria
+        JOIN usuarios u ON u.id_usuario = datos.id_usuario
+        WHERE NOT EXISTS (
+          SELECT 1 FROM servicios existente
+          WHERE existente.id_usuario = datos.id_usuario AND existente.titulo = datos.titulo
+        );
+
+        INSERT OR IGNORE INTO servicio_habilidad (id_servicio, id_habilidad)
+        SELECT s.id_servicio, h.id_habilidad
+        FROM servicios s
+        JOIN (
+          SELECT 'Asesoría de estructuras de datos' AS servicio, 'Estructuras de datos y algoritmos' AS habilidad
+          UNION ALL SELECT 'Introducción a React Native', 'React Native y Expo'
+          UNION ALL SELECT 'Instalación y configuración de Linux', 'Linux'
+          UNION ALL SELECT 'Análisis de datos con Python', 'Python para análisis de datos'
+          UNION ALL SELECT 'Buenas prácticas de ciberseguridad', 'Seguridad de aplicaciones'
+          UNION ALL SELECT 'Maquetación web adaptable', 'HTML y CSS'
+          UNION ALL SELECT 'Diagnóstico de problemas de red', 'Configuracion de redes'
+          UNION ALL SELECT 'Introducción a Docker', 'Docker'
+        ) relacion ON relacion.servicio = s.titulo
+        JOIN habilidades h ON h.nombre = relacion.habilidad
+        WHERE NOT EXISTS (
+          SELECT 1 FROM servicio_habilidad sh
+          WHERE sh.id_servicio = s.id_servicio AND sh.id_habilidad = h.id_habilidad
+        );
+
+        -- Evita que se registren fracciones incluso si una operación omite la validación de JavaScript.
+        CREATE TRIGGER IF NOT EXISTS trg_movimientos_credito_entero_insert
+        BEFORE INSERT ON movimientos_credito
+        WHEN NEW.cantidad != CAST(NEW.cantidad AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'Los créditos deben ser números enteros.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_movimientos_credito_entero_update
+        BEFORE UPDATE OF cantidad ON movimientos_credito
+        WHEN NEW.cantidad != CAST(NEW.cantidad AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'Los créditos deben ser números enteros.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_ajustes_credito_entero_insert
+        BEFORE INSERT ON ajustes_credito
+        WHEN NEW.cantidad != CAST(NEW.cantidad AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'Los créditos deben ser números enteros.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_ajustes_credito_entero_update
+        BEFORE UPDATE OF cantidad ON ajustes_credito
+        WHEN NEW.cantidad != CAST(NEW.cantidad AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'Los créditos deben ser números enteros.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_servicios_horas_enteras_insert
+        BEFORE INSERT ON servicios
+        WHEN NEW.duracion_estimada != CAST(NEW.duracion_estimada AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'La duración debe expresarse en horas enteras.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_servicios_horas_enteras_update
+        BEFORE UPDATE OF duracion_estimada ON servicios
+        WHEN NEW.duracion_estimada != CAST(NEW.duracion_estimada AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'La duración debe expresarse en horas enteras.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_solicitudes_horas_enteras_insert
+        BEFORE INSERT ON solicitudes
+        WHEN NEW.horas_solicitadas != CAST(NEW.horas_solicitadas AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'Las horas solicitadas deben ser enteras.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_solicitudes_horas_enteras_update
+        BEFORE UPDATE OF horas_solicitadas ON solicitudes
+        WHEN NEW.horas_solicitadas != CAST(NEW.horas_solicitadas AS INTEGER)
+        BEGIN SELECT RAISE(ABORT, 'Las horas solicitadas deben ser enteras.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_intercambios_horas_enteras_insert
+        BEFORE INSERT ON intercambios
+        WHEN NEW.horas_acordadas != CAST(NEW.horas_acordadas AS INTEGER)
+          OR (NEW.horas_realizadas IS NOT NULL AND NEW.horas_realizadas != CAST(NEW.horas_realizadas AS INTEGER))
+        BEGIN SELECT RAISE(ABORT, 'Las horas del intercambio deben ser enteras.'); END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_intercambios_horas_enteras_update
+        BEFORE UPDATE OF horas_acordadas, horas_realizadas ON intercambios
+        WHEN NEW.horas_acordadas != CAST(NEW.horas_acordadas AS INTEGER)
+          OR (NEW.horas_realizadas IS NOT NULL AND NEW.horas_realizadas != CAST(NEW.horas_realizadas AS INTEGER))
+        BEGIN SELECT RAISE(ABORT, 'Las horas del intercambio deben ser enteras.'); END;
+
+        PRAGMA user_version = 7;
+      `);
     });
   }
 

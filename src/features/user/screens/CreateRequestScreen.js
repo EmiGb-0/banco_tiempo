@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { credits, excel, time } from '../services';
+import { credits, time } from '../services';
 import { colors, styles } from '../styles';
 import { crearSolicitud } from '../../../repositories/solicitudesRepository';
 
 export default function CreateRequestScreen({
-    service = excel,
+    service = null,
     backTo = 'requests',
     from,
     category,
@@ -18,24 +18,25 @@ export default function CreateRequestScreen({
     const [mensaje, setMensaje] = useState('');
     const [guardando, setGuardando] = useState(false);
 
-    const horas = Number(service.hours || service.duracion_estimada) || 1;
-    const titulo = service.name || service.titulo;
-    const categoria = service.category || service.categoria_nombre;
-    const proveedor = service.person || service.proveedor || 'Proveedor';
+    const horas = Number(service?.hours || service?.duracion_estimada) || 1;
+    const titulo = service?.name || service?.titulo || 'Servicio';
+    const categoria = service?.category || service?.categoria_nombre || '';
+    const proveedor = service?.person || service?.proveedor || 'Proveedor';
 
     const enviarSolicitud = async () => {
+        if (!service?.id_servicio || !currentUser?.id_usuario) { Alert.alert('No se pudo continuar', 'Falta el servicio o la sesión del usuario.'); return; }
         setGuardando(true);
         try {
             await crearSolicitud({
-                id_servicio: service.id_servicio || 1,
-                id_solicitante: currentUser?.id_usuario || 2,
+                id_servicio: service.id_servicio,
+                id_solicitante: currentUser?.id_usuario,
                 horas_solicitadas: horas,
                 mensaje,
             });
             Alert.alert('Solicitud enviada', 'Tu solicitud se envió correctamente.');
             onOpen('requestSent', { service });
         } catch (e) {
-            Alert.alert('Error', 'No se pudo enviar la solicitud.');
+            Alert.alert('Error', e?.message || 'No se pudo enviar la solicitud.');
         } finally {
             setGuardando(false);
         }
@@ -50,7 +51,7 @@ export default function CreateRequestScreen({
             <Text accessibilityRole="header" style={styles.title}>Solicitar servicio</Text>
             <Text style={styles.muted}>Envía tu propuesta para el intercambio.</Text>
             <View style={[styles.card, styles.photoCard]}>
-                <Image source={service.photo || excel.photo} accessible={false} style={styles.cardPhoto} />
+                {service?.photo ? <Image source={service.photo} accessible={false} style={styles.cardPhoto} /> : null}
                 <View style={styles.cardContent}>
                     <Text style={styles.caption}>{categoria}</Text>
                     <Text style={styles.body}>{titulo}</Text>

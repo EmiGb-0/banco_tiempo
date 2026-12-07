@@ -4,8 +4,9 @@ import UserLayout from '../layouts/UserLayout';
 import { icons, photos } from '../images';
 import { credits } from '../services';
 import { colors, styles } from '../styles';
-import { obtenerCategorias } from '../../../repositories/categoriasRepository';
+import { obtenerCategoriasActivas } from '../../../repositories/categoriasRepository';
 import { obtenerServiciosPublicados } from '../../../repositories/serviciosRepository';
+import { obtenerSaldoCreditos } from '../../../repositories/creditosRepository';
 
 const fotosPool = [photos.excel, photos.garden, photos.english, photos.camera];
 
@@ -28,11 +29,16 @@ export default function UserHomeScreen({ onOpen, currentUser }) {
     const [categoriaActiva, setCategoriaActiva] = useState('Todos');
     const [categorias, setCategorias] = useState(['Todos']);
     const [servicios, setServicios] = useState([]);
+    const [saldo, setSaldo] = useState(0);
 
     useEffect(() => {
-        obtenerCategorias('')
+        obtenerSaldoCreditos(currentUser?.id_usuario).then(setSaldo).catch((error) => console.error('Error al cargar saldo:', error));
+    }, [currentUser?.id_usuario]);
+
+    useEffect(() => {
+        obtenerCategoriasActivas('')
             .then((cats) => {
-                const activas = cats.filter((c) => c.estado === 'Activa').map((c) => c.nombre);
+                const activas = cats.map((c) => c.nombre);
                 setCategorias(['Todos', ...activas]);
             })
             .catch(() => {});
@@ -61,7 +67,7 @@ export default function UserHomeScreen({ onOpen, currentUser }) {
                     <Text style={[styles.body, styles.white, styles.grow]}>Tus créditos disponibles</Text>
                     <Image source={icons.clockWhite} accessible={false} />
                 </View>
-                <Text style={styles.amount}>8 <Text style={[styles.body, styles.white]}>créditos de tiempo</Text></Text>
+                <Text style={styles.amount}>{Math.round(saldo)} <Text style={[styles.body, styles.white]}>créditos de tiempo</Text></Text>
             </Pressable>
             <View style={styles.field}>
                 <Image source={icons.search} accessible={false} />
@@ -74,7 +80,7 @@ export default function UserHomeScreen({ onOpen, currentUser }) {
                 />
             </View>
             <View style={styles.wrap}>
-                {categorias.slice(0, 5).map((label) => {
+                {categorias.map((label) => {
                     const selected = label === categoriaActiva;
                     return (
                         <Pressable

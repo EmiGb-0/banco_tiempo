@@ -1,39 +1,28 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
-import { icons } from '../images';
-import { camera, credits, photoshop, repair, time } from '../services';
-import { colors, styles } from '../styles';
+import { styles, colors } from '../styles';
+import { obtenerServiciosOfrecidos } from '../../../repositories/serviciosRepository';
 
-const offered = [
-    { service: camera, date: '26 sep 2026', person: 'Carlos Hernández' },
-    { service: photoshop, date: '19 sep 2026', person: 'Mariana López' },
-    { service: repair, date: '12 sep 2026', person: 'Diego Ruiz' },
-];
-
-export default function OfferedServicesScreen({ onOpen }) {
-    return (
-        <UserLayout>
-            <View style={styles.wrap}>
-                {['Tomados', 'Ofrecidos'].map((label) => (
-                    <Pressable accessibilityRole="button" onPress={() => onOpen(label === 'Ofrecidos' ? 'offeredServices' : 'takenServices')} key={label} style={[styles.chip, label === 'Ofrecidos' && styles.selected]}>
-                        <Text style={[styles.small, label === 'Ofrecidos' && styles.white]}>{label}</Text>
-                    </Pressable>
-                ))}
-            </View>
-            {offered.map(({ service, date, person }) => (
-                <View key={service.name} style={styles.list}>
-                    <View style={[styles.card, styles.padded]}>
-                        <Text style={styles.caption}>{date}</Text>
-                        <Text style={styles.body}>{service.name}</Text>
-                        <Text style={styles.small}>Participante: {person}</Text>
-                        <Text style={styles.credit}>{time(service.hours)} · +{credits(service.hours)}</Text>
-                    </View>
-                    <View style={[styles.badge, { backgroundColor: colors.dark }]}>
-                        <Image source={icons.done} accessible={false} />
-                        <Text style={[styles.badgeText, styles.white]}>Completado</Text>
-                    </View>
-                </View>
-            ))}
-        </UserLayout>
-    );
+export default function OfferedServicesScreen({ onOpen, currentUser }) {
+  const [lista, setLista] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => {
+    let activo = true;
+    obtenerServiciosOfrecidos(currentUser?.id_usuario).then((rows) => { if (activo) setLista(rows); })
+      .catch((error) => console.error('Error al cargar servicios ofrecidos:', error))
+      .finally(() => { if (activo) setCargando(false); });
+    return () => { activo = false; };
+  }, [currentUser?.id_usuario]);
+  return <UserLayout>
+    <View style={styles.wrap}>{['Tomados', 'Ofrecidos'].map((label) => <Pressable key={label} onPress={() => onOpen(label === 'Ofrecidos' ? 'offeredServices' : 'takenServices')} style={[styles.chip, label === 'Ofrecidos' && styles.selected]}><Text style={[styles.small, label === 'Ofrecidos' && styles.white]}>{label}</Text></Pressable>)}</View>
+    {cargando ? <ActivityIndicator size="large" color={colors.accent} /> : lista.length ? lista.map((item) => <View key={item.id_servicio} style={styles.list}>
+      <Pressable onPress={() => onOpen('manageService', { idServicio: item.id_servicio })} style={[styles.card, styles.padded]}>
+        <Text style={styles.caption}>{String(item.fecha_publicacion).slice(0, 10)} · {item.categoria_nombre}</Text>
+        <Text style={styles.body}>{item.titulo}</Text><Text style={styles.small}>{item.descripcion}</Text>
+        <Text style={styles.credit}>{item.duracion_estimada} créditos · {item.modalidad}</Text>
+        <Text style={styles.small}>{item.total_solicitudes} solicitudes · {item.estado}</Text>
+      </Pressable>
+    </View>) : <Text style={styles.muted}>Aún no has publicado servicios.</Text>}
+  </UserLayout>;
 }

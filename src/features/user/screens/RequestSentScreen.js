@@ -1,10 +1,11 @@
 import { Image, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { credits, excel, time } from '../services';
+import { credits, time } from '../services';
 import { colors, styles } from '../styles';
 
-export default function RequestSentScreen({ service = excel, onOpen }) {
+export default function RequestSentScreen({ service, onOpen }) {
+    if (!service) return <UserLayout><Text style={styles.muted}>La solicitud se registró, pero no se recibió el detalle del servicio.</Text><Pressable onPress={() => onOpen('requests')} style={styles.action}><Text style={styles.actionText}>Ver mis solicitudes</Text></Pressable></UserLayout>;
     return (
         <UserLayout contentStyle={{ paddingTop: 24 }}>
             <View style={styles.symbol}><Image source={icons.check} accessible={false} /></View>

@@ -48,9 +48,9 @@ export default function EditServiceScreen({ onBack, servicio: servicioInicial })
         }
 
         const horasNum = Number(duracion);
-        if (Number.isNaN(horasNum) || horasNum <= 0) {
-            setMensaje('La duración debe ser un número mayor a 0.');
-            Alert.alert('Duración inválida', 'La duración debe ser un número mayor a 0.');
+        if (!Number.isInteger(horasNum) || horasNum <= 0) {
+            setMensaje('La duración debe ser un número entero de horas mayor a 0.');
+            Alert.alert('Duración inválida', 'La duración debe ser un número entero de horas mayor a 0.');
             return;
         }
 
@@ -74,7 +74,7 @@ export default function EditServiceScreen({ onBack, servicio: servicioInicial })
         }
     };
 
-    const horasPreview = Number(duracion) > 0 ? Number(duracion) : 0;
+    const horasPreview = Number.isInteger(Number(duracion)) && Number(duracion) > 0 ? Number(duracion) : 0;
 
     return (
         <UserLayout contentStyle={{ gap: 9 }}>
@@ -145,7 +145,7 @@ export default function EditServiceScreen({ onBack, servicio: servicioInicial })
                         style={[styles.field, local.inputText]}
                         value={duracion}
                         onChangeText={setDuracion}
-                        keyboardType="numeric"
+                        keyboardType="number-pad"
                         placeholder="Ej. 2"
                         placeholderTextColor={colors.muted}
                     />

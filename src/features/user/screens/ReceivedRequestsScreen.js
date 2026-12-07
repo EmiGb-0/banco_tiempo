@@ -13,7 +13,7 @@ export default function ReceivedRequestsScreen({ onOpen, currentUser }) {
     const [cargando, setCargando] = useState(true);
 
     const cargar = () => {
-        obtenerSolicitudesRecibidas(currentUser?.id_usuario || 2)
+        obtenerSolicitudesRecibidas(currentUser?.id_usuario)
             .then(setLista)
             .catch(() => {})
             .finally(() => setCargando(false));
@@ -24,9 +24,11 @@ export default function ReceivedRequestsScreen({ onOpen, currentUser }) {
     }, [currentUser]);
 
     const responder = async (idSolicitud, nuevoEstado) => {
-        await actualizarEstadoSolicitud(idSolicitud, nuevoEstado);
-        Alert.alert('Solicitud actualizada', `La solicitud se marcó como ${nuevoEstado}.`);
-        cargar();
+        try {
+            await actualizarEstadoSolicitud(idSolicitud, nuevoEstado);
+            Alert.alert('Solicitud actualizada', nuevoEstado === 'Aceptada' ? 'Se creó el intercambio. Coordina la fecha con el participante.' : 'La solicitud fue rechazada.');
+            cargar();
+        } catch (error) { Alert.alert('Error', error?.message || 'No se pudo actualizar la solicitud.'); }
     };
 
     return (

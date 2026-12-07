@@ -51,23 +51,33 @@ export async function crearUsuario({
   estado,
 }) {
   const db = await getDB();
-  const resultado = await db.runAsync(
-    `INSERT INTO usuarios
-       (id_rol, nombre, apellido_paterno, apellido_materno, correo, contrasena_hash, telefono, descripcion, estado)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      id_rol || 2,
-      nombre.trim(),
-      apellido_paterno.trim(),
-      apellido_materno ? apellido_materno.trim() : null,
-      correo.trim().toLowerCase(),
-      contrasena_hash,
-      telefono ? telefono.trim() : null,
-      descripcion ? descripcion.trim() : null,
-      estado || 'Activo',
-    ]
-  );
-  return resultado.lastInsertRowId;
+  let idUsuario;
+  await db.withTransactionAsync(async () => {
+    const resultado = await db.runAsync(
+      `INSERT INTO usuarios
+         (id_rol, nombre, apellido_paterno, apellido_materno, correo, contrasena_hash, telefono, descripcion, estado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id_rol || 2,
+        nombre.trim(),
+        apellido_paterno.trim(),
+        apellido_materno ? apellido_materno.trim() : null,
+        correo.trim().toLowerCase(),
+        contrasena_hash,
+        telefono ? telefono.trim() : null,
+        descripcion ? descripcion.trim() : null,
+        estado || 'Activo',
+      ]
+    );
+    idUsuario = resultado.lastInsertRowId;
+    if ((id_rol || 2) === 2) {
+      await db.runAsync(
+        `INSERT INTO ajustes_credito (id_usuario, tipo_movimiento, cantidad, descripcion)
+         VALUES (?, 'Credito', 5, 'Crédito de bienvenida')`, [idUsuario]
+      );
+    }
+  });
+  return idUsuario;
 }
 
 /**
@@ -199,4 +209,38 @@ export async function obtenerResumenUsuario(idUsuario) {
     ofrecidos: ofrecidos?.total || 0,
     tomados: tomados?.total || 0,
   };
+}
+
+
+export async function obtenerUsuarioPorId(idUsuario) {
+  if (!idUsuario) return null;
+  const db = await getDB();
+  return db.getFirstAsync(
+    `SELECT u.id_usuario, u.id_rol, r.nombre AS rol_nombre, u.nombre,
+            u.apellido_paterno, u.apellido_materno, u.correo, u.telefono,
+            u.descripcion, u.foto_url, u.estado, u.fecha_registro
+     FROM usuarios u JOIN roles r ON r.id_rol = u.id_rol
+     WHERE u.id_usuario = ?`, [idUsuario]
+  );
+}
+
+export async function cambiarContrasena(idUsuario, contrasenaActual, contrasenaNueva) {
+  if (!idUsuario || !contrasenaActual || !contrasenaNueva || contrasenaNueva.length < 6) {
+    throw new Error('Verifica la contraseña actual y la nueva contraseña (mínimo 6 caracteres).');
+  }
+  const db = await getDB();
+  const usuario = await db.getFirstAsync('SELECT contrasena_hash FROM usuarios WHERE id_usuario = ?', [idUsuario]);
+  if (!usuario || usuario.contrasena_hash !== contrasenaActual) throw new Error('La contraseña actual no es correcta.');
+  await db.runAsync('UPDATE usuarios SET contrasena_hash = ? WHERE id_usuario = ?', [contrasenaNueva, idUsuario]);
+}
+
+export async function buscarUsuarioParaAjuste(identificador) {
+  const db = await getDB();
+  const limpio = identificador.trim().toLowerCase();
+  return db.getFirstAsync(
+    `SELECT id_usuario, nombre, apellido_paterno, correo
+     FROM usuarios
+     WHERE LOWER(correo) = ? OR LOWER(nombre || ' ' || apellido_paterno) = ?
+     ORDER BY id_usuario LIMIT 1`, [limpio, limpio]
+  );
 }

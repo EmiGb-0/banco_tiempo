@@ -1,53 +1,64 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
-import { icons } from '../images';
-import { credits, services, time } from '../services';
-import { styles } from '../styles';
+import { icons, photos } from '../images';
+import { credits, time } from '../services';
+import { styles, colors } from '../styles';
+import { obtenerCategoriasActivas } from '../../../repositories/categoriasRepository';
+import { obtenerServiciosPublicados } from '../../../repositories/serviciosRepository';
 
-const categories = [
-    { name: 'Tecnología', description: 'Herramientas digitales, ofimática y reparación de equipos.' },
-    { name: 'Educación', description: 'Idiomas y acompañamiento para aprender.' },
-    { name: 'Hogar', description: 'Jardinería y habilidades prácticas para el hogar.' },
-    { name: 'Creatividad', description: 'Fotografía, diseño y otras formas de expresión.' },
-];
+const fotos = [photos.excel, photos.english, photos.garden, photos.camera];
 
 export default function CategoriesScreen({ category = null, onOpen }) {
-    if (category) {
-        const matching = services.filter((service) => service.category === category.name);
-        return (
-            <UserLayout>
-                <Text style={styles.muted}>{category.description}</Text>
-                <Text style={styles.section}>Servicios disponibles</Text>
-                {matching.map((service) => (
-                    <Pressable key={service.name} accessibilityRole="button" accessibilityLabel={service.name}
-                        onPress={() => onOpen('viewService', { service, from: 'categoryDetail', category })}
-                        style={[styles.card, styles.photoCard]}>
-                        <Image source={service.photo} accessible={false} style={styles.cardPhoto} />
-                        <View style={styles.cardContent}>
-                            <Text style={styles.caption}>{service.category}</Text>
-                            <Text style={styles.body}>{service.name}</Text>
-                            <Text style={styles.small}>{service.person}</Text>
-                            <Text style={styles.credit}>{time(service.hours)} · {credits(service.hours)}</Text>
-                        </View>
-                    </Pressable>
-                ))}
-            </UserLayout>
-        );
+  const [categorias, setCategorias] = useState([]);
+  const [servicios, setServicios] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      setCargando(true);
+      try {
+        if (category) {
+          const lista = await obtenerServiciosPublicados(category.nombre || category.name, '');
+          if (activo) setServicios(lista);
+        } else {
+          const lista = await obtenerCategoriasActivas('');
+          if (activo) setCategorias(lista);
+        }
+      } catch (error) { console.error('Error al cargar categorías:', error); }
+      finally { if (activo) setCargando(false); }
     }
+    cargar();
+    return () => { activo = false; };
+  }, [category?.id_categoria, category?.nombre, category?.name]);
 
-    return (
-        <UserLayout>
-            <Text style={styles.muted}>Explora los talentos de la comunidad.</Text>
-            {categories.map((category) => (
-                <Pressable accessibilityRole="button" accessibilityLabel={category.name} onPress={() => onOpen('categoryDetail', { category })} key={category.name} style={[styles.card, styles.padded, styles.row]}>
-                    <Image source={icons.book} accessible={false} />
-                    <View style={[styles.grow, styles.stack]}>
-                        <Text style={styles.label}>{category.name}</Text>
-                        <Text style={styles.small}>{category.description}</Text>
-                    </View>
-                    <Image source={icons.right} accessible={false} />
-                </Pressable>
-            ))}
-        </UserLayout>
-    );
+  return (
+    <UserLayout>
+      <Text style={styles.muted}>{category ? category.descripcion : 'Explora los talentos de la comunidad.'}</Text>
+      {category ? <Text style={styles.section}>Servicios disponibles</Text> : null}
+      {cargando ? <ActivityIndicator size="large" color={colors.accent} /> : category ? (
+        servicios.length ? servicios.map((service, index) => (
+          <Pressable key={service.id_servicio} onPress={() => onOpen('viewService', { service: { ...service, name: service.titulo, category: service.categoria_nombre, person: service.proveedor, hours: service.duracion_estimada, mode: service.modalidad, description: service.descripcion, photo: fotos[index % fotos.length] }, from: 'categoryDetail', category })} style={[styles.card, styles.photoCard]}>
+            <Image source={fotos[index % fotos.length]} style={styles.cardPhoto} accessible={false} />
+            <View style={styles.cardContent}>
+              <Text style={styles.caption}>{service.categoria_nombre}</Text>
+              <Text style={styles.body}>{service.titulo}</Text>
+              <Text style={styles.small}>{service.proveedor}</Text>
+              <Text style={styles.credit}>{time(service.duracion_estimada)} · {credits(service.duracion_estimada)}</Text>
+            </View>
+          </Pressable>
+        )) : <Text style={styles.muted}>Todavía no hay servicios publicados en esta categoría.</Text>
+      ) : categorias.map((item) => (
+        <Pressable key={item.id_categoria} onPress={() => onOpen('categoryDetail', { category: item })} style={[styles.card, styles.padded, styles.row]}>
+          <View style={[styles.badge, { backgroundColor: item.color || colors.mint }]}><Text>{item.icono || '✦'}</Text></View>
+          <View style={[styles.grow, styles.stack]}>
+            <Text style={styles.label}>{item.nombre}</Text>
+            <Text style={styles.small}>{item.descripcion}</Text>
+            <Text style={styles.caption}>{item.servicios} servicios disponibles</Text>
+          </View>
+          <Image source={icons.right} accessible={false} />
+        </Pressable>
+      ))}
+    </UserLayout>
+  );
 }

@@ -1,51 +1,29 @@
-import { Image, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
-import { icons } from '../images';
-import { credits, time } from '../services';
-import { styles } from '../styles';
-import { requests } from './RequestsScreen';
+import { styles, colors } from '../styles';
+import { obtenerSolicitud } from '../../../repositories/solicitudesRepository';
 
-export default function RequestDetailScreen({ example = 0 }) {
-    const request = requests[example];
-    const { service } = request;
-
-    return (
-        <UserLayout>
-            <Text style={styles.muted}>Solicitud {request.id} · {example === 1 ? 'Recibida' : 'Enviada'}</Text>
-            <View style={[styles.badge, { backgroundColor: request.color }]}>
-                <Image source={request.icon} accessible={false} />
-                <Text style={styles.badgeText}>{request.status}</Text>
-            </View>
-            <View style={[styles.card, styles.photoCard]}>
-                {service.photo && <Image source={service.photo} accessible={false} style={styles.cardPhoto} />}
-                <View style={styles.cardContent}>
-                    <Text style={styles.caption}>{service.category}</Text>
-                    <Text style={styles.body}>{service.name}</Text>
-                    <Text style={styles.credit}>{time(service.hours)} · {credits(service.hours)}</Text>
-                </View>
-            </View>
-            <View style={[styles.panel, styles.padded]}>
-                <Text style={styles.label}>Participante</Text>
-                <Text style={styles.body}>{request.person}</Text>
-                <Text style={styles.label}>Fecha y horario</Text>
-                <Text style={styles.body}>{request.date} · {request.time}</Text>
-            </View>
-            <View style={[styles.card, styles.padded]}>
-                <Text style={styles.label}>Mensaje de la solicitud</Text>
-                <Text style={styles.muted}>{request.message}</Text>
-            </View>
-            <View style={styles.notice}><Text style={styles.credit}>{request.note}</Text></View>
-            {request.status === 'Pendiente de aprobación' && (
-                <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={[styles.action, styles.outline]}>
-                    <Text style={[styles.actionText, styles.outlineText]}>Cancelar solicitud</Text>
-                </View>
-            )}
-            {example === 1 && (
-                <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={styles.action}>
-                    <Image source={icons.arrow} accessible={false} />
-                    <Text style={styles.actionText}>Marcar realizado</Text>
-                </View>
-            )}
-        </UserLayout>
-    );
+export default function RequestDetailScreen({ idSolicitud }) {
+  const [solicitud, setSolicitud] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => {
+    let activo = true;
+    if (idSolicitud) obtenerSolicitud(idSolicitud).then(row => { if (activo) setSolicitud(row); })
+      .catch(error => console.error('Error al consultar solicitud:', error))
+      .finally(() => { if (activo) setCargando(false); });
+    else setCargando(false);
+    return () => { activo = false; };
+  }, [idSolicitud]);
+  return <UserLayout>
+    {cargando ? <ActivityIndicator size="large" color={colors.accent} /> : solicitud ? <>
+      <Text style={styles.muted}>Solicitud #{solicitud.id_solicitud}</Text>
+      <View style={[styles.badge, { backgroundColor: solicitud.estado === 'Aceptada' ? colors.mint : solicitud.estado === 'Rechazada' ? colors.background : colors.sand }]}><Text style={styles.badgeText}>{solicitud.estado}</Text></View>
+      <View style={[styles.card, styles.padded]}><Text style={styles.caption}>{solicitud.servicio_titulo}</Text><Text style={styles.body}>Proveedor: {solicitud.proveedor}</Text><Text style={styles.body}>Solicitante: {solicitud.solicitante}</Text><Text style={styles.credit}>{solicitud.horas_solicitadas} horas · {solicitud.modalidad}</Text></View>
+      <View style={[styles.card, styles.padded]}><Text style={styles.label}>Mensaje</Text><Text style={styles.muted}>{solicitud.mensaje || 'Sin mensaje.'}</Text></View>
+      <Text style={styles.small}>Fecha: {String(solicitud.fecha_solicitud).slice(0, 16)}</Text>
+      {solicitud.estado === 'Aceptada' ? <Text style={styles.muted}>Se creó un intercambio. Los créditos se registrarán cuando ambas personas confirmen que se realizó.</Text> : null}
+      {solicitud.estado === 'Rechazada' ? <Text style={styles.muted}>La solicitud fue rechazada. No se descontaron créditos.</Text> : null}
+    </> : <Text style={styles.muted}>No se recibió una solicitud válida. Regresa a Mis solicitudes y selecciona un registro.</Text>}
+  </UserLayout>;
 }
