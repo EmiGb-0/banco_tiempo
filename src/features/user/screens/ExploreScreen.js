@@ -1,10 +1,49 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
-import { icons } from '../images';
-import { credits, services, time } from '../services';
-import { styles } from '../styles';
+import { icons, photos } from '../images';
+import { credits, time } from '../services';
+import { colors, styles } from '../styles';
+import { obtenerCategorias } from '../../../repositories/categoriasRepository';
+import { obtenerServiciosPublicados } from '../../../repositories/serviciosRepository';
+
+const fotosPool = [photos.excel, photos.english, photos.garden, photos.camera];
+
+function mapearServicio(s, index) {
+    return {
+        ...s,
+        name: s.titulo,
+        category: s.categoria_nombre,
+        person: s.proveedor,
+        hours: Number(s.duracion_estimada) || 1,
+        mode: s.modalidad,
+        description: s.descripcion,
+        availability: 'A convenir',
+        photo: fotosPool[index % fotosPool.length],
+    };
+}
 
 export default function ExploreScreen({ onOpen }) {
+    const [busqueda, setBusqueda] = useState('');
+    const [categoriaActiva, setCategoriaActiva] = useState('Todos');
+    const [categorias, setCategorias] = useState(['Todos']);
+    const [servicios, setServicios] = useState([]);
+
+    useEffect(() => {
+        obtenerCategorias('')
+            .then((cats) => {
+                const activas = cats.filter((c) => c.estado === 'Activa').map((c) => c.nombre);
+                setCategorias(['Todos', ...activas]);
+            })
+            .catch(() => {});
+    }, []);
+
+    useEffect(() => {
+        obtenerServiciosPublicados(categoriaActiva, busqueda)
+            .then((lista) => setServicios(lista.map(mapearServicio)))
+            .catch(() => {});
+    }, [categoriaActiva, busqueda]);
+
     return (
         <UserLayout>
             <View style={styles.between}>
@@ -13,42 +52,51 @@ export default function ExploreScreen({ onOpen }) {
                     <Text style={styles.accent}>Categorías</Text>
                 </Pressable>
             </View>
-            <View style={styles.field}><Text style={styles.muted}>Busca un talento o servicio</Text></View>
-            <View style={styles.wrap}>
-                {['Todos', 'Tecnología', 'Educación', 'Hogar'].map((label) => (
-                    <View key={label} style={[styles.chip, label === 'Todos' && styles.selected]}>
-                        <Text style={[styles.small, label === 'Todos' && styles.white]}>{label}</Text>
-                    </View>
-                ))}
+            <View style={styles.field}>
+                <Image source={icons.search} accessible={false} />
+                <TextInput
+                    style={[styles.grow, { color: colors.text }]}
+                    placeholder="Busca un talento o servicio"
+                    placeholderTextColor={colors.muted}
+                    value={busqueda}
+                    onChangeText={setBusqueda}
+                />
             </View>
-            <View style={[styles.chip, { alignSelf: 'flex-start' }]}><Text style={styles.small}>Filtros</Text></View>
+            <View style={styles.wrap}>
+                {categorias.map((label) => {
+                    const selected = label === categoriaActiva;
+                    return (
+                        <Pressable
+                            key={label}
+                            onPress={() => setCategoriaActiva(label)}
+                            style={[styles.chip, selected && styles.selected]}
+                        >
+                            <Text style={[styles.small, selected && styles.white]}>{label}</Text>
+                        </Pressable>
+                    );
+                })}
+            </View>
             <View style={styles.between}>
-                <Text style={styles.label}>{services.length} servicios</Text>
-                <View style={styles.row}>
-                    <Text style={styles.small}>Ordenar por: Relevancia</Text>
-                    <Image source={icons.down} accessible={false} />
-                </View>
+                <Text style={styles.label}>{servicios.length} servicios</Text>
+                <Text style={styles.small}>Disponibles</Text>
             </View>
             <View style={styles.list}>
-                {services.map((service) => (
-                    <Pressable accessibilityRole="button" accessibilityLabel={service.name} onPress={() => onOpen('viewService', { service })} key={service.name} style={[styles.card, styles.photoCard]}>
+                {servicios.map((service) => (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={service.name}
+                        onPress={() => onOpen('viewService', { service })}
+                        key={service.id_servicio}
+                        style={[styles.card, styles.photoCard]}
+                    >
                         <Image source={service.photo} accessible={false} style={styles.cardPhoto} />
                         <View style={styles.cardContent}>
-                            <View style={styles.between}>
-                                <Text style={styles.caption}>{service.category}</Text>
-                                {service.rating && (
-                                    <View style={[styles.row, { gap: 3 }]}>
-                                        <Image source={icons.rating} accessible={false} />
-                                        <Text style={styles.small}>{service.rating}</Text>
-                                    </View>
-                                )}
-                            </View>
+                            <Text style={styles.caption}>{service.category}</Text>
                             <Text style={styles.body}>{service.name}</Text>
                             <Text style={styles.small}>{service.person}</Text>
-                            <View style={styles.between}>
-                                <Text style={[styles.credit, styles.grow]}>{time(service.hours)} · {credits(service.hours)}</Text>
-                                {service.rating && <Image source={icons.saved} accessible={false} />}
-                            </View>
+                            <Text style={[styles.credit, styles.grow]}>
+                                {time(service.hours)} · {credits(service.hours)}
+                            </Text>
                         </View>
                     </Pressable>
                 ))}

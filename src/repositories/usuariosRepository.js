@@ -135,3 +135,68 @@ export async function eliminarUsuario(idUsuario) {
   const db = await getDB();
   await db.runAsync('DELETE FROM usuarios WHERE id_usuario = ?', [idUsuario]);
 }
+
+/**
+ * Autentica un usuario por correo (o usuario/admin de prueba) en SQLite.
+ */
+export async function autenticarUsuario(identificador, contrasena) {
+  const db = await getDB();
+  const limpio = identificador.trim().toLowerCase();
+
+  if (limpio === 'admin' && contrasena === 'admin') {
+    const admin = await db.getFirstAsync(
+      `SELECT u.*, r.nombre AS rol_nombre
+       FROM usuarios u
+       INNER JOIN roles r ON u.id_rol = r.id_rol
+       WHERE u.id_rol = 1
+       LIMIT 1`
+    );
+    return admin || { id_usuario: 1, id_rol: 1, rol_nombre: 'Administrador', nombre: 'Carlos', apellido_paterno: 'Hernandez', correo: 'carlos.hdz@universidad.edu' };
+  }
+
+  if (limpio === 'usuario' && contrasena === 'usuario') {
+    const user = await db.getFirstAsync(
+      `SELECT u.*, r.nombre AS rol_nombre
+       FROM usuarios u
+       INNER JOIN roles r ON u.id_rol = r.id_rol
+       WHERE u.id_rol = 2
+       LIMIT 1`
+    );
+    return user || { id_usuario: 2, id_rol: 2, rol_nombre: 'Usuario', nombre: 'Ana', apellido_paterno: 'Martinez', correo: 'ana.martinez@universidad.edu' };
+  }
+
+  return await db.getFirstAsync(
+    `SELECT u.*, r.nombre AS rol_nombre
+     FROM usuarios u
+     INNER JOIN roles r ON u.id_rol = r.id_rol
+     WHERE LOWER(u.correo) = ? AND u.contrasena_hash = ? AND u.estado = 'Activo'`,
+    [limpio, contrasena]
+  );
+}
+
+/**
+ * Obtiene un usuario por su id junto con el resumen de sus servicios e intercambios.
+ */
+export async function obtenerResumenUsuario(idUsuario) {
+  const db = await getDB();
+  const user = await db.getFirstAsync(
+    `SELECT u.*, r.nombre AS rol_nombre
+     FROM usuarios u
+     INNER JOIN roles r ON u.id_rol = r.id_rol
+     WHERE u.id_usuario = ?`,
+    [idUsuario]
+  );
+  const ofrecidos = await db.getFirstAsync(
+    'SELECT COUNT(*) AS total FROM servicios WHERE id_usuario = ?',
+    [idUsuario]
+  );
+  const tomados = await db.getFirstAsync(
+    'SELECT COUNT(*) AS total FROM solicitudes WHERE id_solicitante = ?',
+    [idUsuario]
+  );
+  return {
+    usuario: user,
+    ofrecidos: ofrecidos?.total || 0,
+    tomados: tomados?.total || 0,
+  };
+}

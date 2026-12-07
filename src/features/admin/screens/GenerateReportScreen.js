@@ -1,36 +1,84 @@
-import React, { useState } from 'react';
-import {View,Text,TextInput,Pressable,Alert,ActivityIndicator,ScrollView,StyleSheet,
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  Alert,
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
 } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
+import { crearReporte, obtenerResumenPlataforma } from '../../../repositories/reportesRepository';
 
 export default function GenerateReportScreen() {
+  const [titulo, setTitulo] = useState('');
   const [tipoReporte, setTipoReporte] = useState('Usuarios');
   const [formato, setFormato] = useState('PDF');
   const [nota, setNota] = useState('');
   const [generando, setGenerando] = useState(false);
+  const [mensaje, setMensaje] = useState('');
+  const [resumen, setResumen] = useState(null);
 
   const tipos = ['Usuarios', 'Servicios', 'Créditos', 'Actividad'];
   const formatos = ['PDF', 'Excel', 'CSV'];
 
-  const generarReporte = () => {
-    setGenerando(true);
+  useEffect(() => {
+    obtenerResumenPlataforma()
+      .then(setResumen)
+      .catch((e) => console.error('Error al cargar resumen:', e));
+  }, []);
 
-    setTimeout(() => {
-      setGenerando(false);
-      Alert.alert(
-        'Reporte generado',
-        `El reporte de ${tipoReporte} en formato ${formato} se generó exitosamente.`
-      );
+  const vistaPrevia = () => {
+    if (!resumen) return 'Cargando datos...';
+    if (tipoReporte === 'Usuarios') return `${resumen.usuarios} usuarios activos encontrados en la BD.`;
+    if (tipoReporte === 'Servicios') return `${resumen.servicios} servicios publicados en ${resumen.categorias} categorías.`;
+    if (tipoReporte === 'Créditos') return `${resumen.creditos} créditos movilizados en ${resumen.intercambios} intercambios.`;
+    return `${resumen.solicitudes} solicitudes y ${resumen.intercambios} intercambios completados.`;
+  };
+
+  const generarReporte = async () => {
+    setGenerando(true);
+    setMensaje('');
+
+    try {
+      await crearReporte({
+        titulo,
+        tipo: tipoReporte,
+        formato,
+        nota,
+      });
+
+      setTitulo('');
       setNota('');
-    }, 1500);
+      const msg = `Reporte de ${tipoReporte} (${formato}) generado correctamente.`;
+      setMensaje(msg);
+      Alert.alert('Reporte generado', msg);
+    } catch (error) {
+      setMensaje('No se pudo generar el reporte.');
+      Alert.alert('Error', 'No se pudo generar el reporte.');
+    } finally {
+      setGenerando(false);
+    }
   };
 
   return (
     <AdminLayout>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.subtitulo}>Selecciona las opciones para generar el reporte</Text>
+        <Text style={styles.titulo}>Generar reporte</Text>
+        <Text style={styles.subtitulo}>Se genera con los datos actuales de la plataforma</Text>
 
         <View style={styles.tarjeta}>
+          <Text style={styles.etiqueta}>Título del reporte (opcional)</Text>
+          <TextInput
+            style={styles.input}
+            placeholder={`Ej. Reporte de ${tipoReporte}`}
+            placeholderTextColor="#94a3b8"
+            value={titulo}
+            onChangeText={setTitulo}
+          />
+
           <Text style={styles.etiqueta}>Tipo de reporte</Text>
           <View style={styles.fila}>
             {tipos.map((t) => (
@@ -39,16 +87,16 @@ export default function GenerateReportScreen() {
                 onPress={() => setTipoReporte(t)}
                 style={[styles.chip, tipoReporte === t && styles.chipActivo]}
               >
-                <Text
-                  style={[
-                    styles.textoChip,
-                    tipoReporte === t && styles.textoChipActivo,
-                  ]}
-                >
+                <Text style={[styles.textoChip, tipoReporte === t && styles.textoChipActivo]}>
                   {t}
                 </Text>
               </Pressable>
             ))}
+          </View>
+
+          <View style={styles.preview}>
+            <Text style={styles.previewLabel}>Vista previa en BD:</Text>
+            <Text style={styles.previewTexto}>{vistaPrevia()}</Text>
           </View>
 
           <Text style={styles.etiqueta}>Formato</Text>
@@ -59,12 +107,7 @@ export default function GenerateReportScreen() {
                 onPress={() => setFormato(f)}
                 style={[styles.chip, formato === f && styles.chipActivo]}
               >
-                <Text
-                  style={[
-                    styles.textoChip,
-                    formato === f && styles.textoChipActivo,
-                  ]}
-                >
+                <Text style={[styles.textoChip, formato === f && styles.textoChipActivo]}>
                   {f}
                 </Text>
               </Pressable>
@@ -82,11 +125,7 @@ export default function GenerateReportScreen() {
           />
         </View>
 
-        <Pressable
-          style={styles.boton}
-          onPress={generarReporte}
-          disabled={generando}
-        >
+        <Pressable style={styles.boton} onPress={generarReporte} disabled={generando}>
           <Text style={styles.textoBoton}>
             {generando ? 'Generando reporte...' : 'Generar reporte'}
           </Text>
@@ -95,9 +134,11 @@ export default function GenerateReportScreen() {
         {generando && (
           <View style={styles.cargando}>
             <ActivityIndicator size="small" color="#16805f" />
-            <Text style={styles.textoCargando}>Procesando datos...</Text>
+            <Text style={styles.textoCargando}>Consultando datos y guardando...</Text>
           </View>
         )}
+
+        {mensaje ? <Text style={styles.mensaje}>{mensaje}</Text> : null}
 
         <View style={{ height: 35 }} />
       </ScrollView>
@@ -106,11 +147,8 @@ export default function GenerateReportScreen() {
 }
 
 const styles = StyleSheet.create({
-  subtitulo: {
-    fontSize: 13,
-    color: '#64748b',
-    marginBottom: 16,
-  },
+  titulo: { fontSize: 24, fontWeight: 'bold', color: '#1f2937', marginBottom: 4 },
+  subtitulo: { fontSize: 13, color: '#64748b', marginBottom: 16 },
   tarjeta: {
     backgroundColor: '#ffffff',
     padding: 16,
@@ -119,19 +157,8 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
     marginBottom: 16,
   },
-  etiqueta: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 8,
-    marginTop: 6,
-  },
-  fila: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 12,
-  },
+  etiqueta: { fontSize: 13, fontWeight: '600', color: '#1f2937', marginBottom: 8, marginTop: 8 },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -140,18 +167,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
-  chipActivo: {
-    backgroundColor: '#16805f',
-    borderColor: '#16805f',
+  chipActivo: { backgroundColor: '#16805f', borderColor: '#16805f' },
+  textoChip: { fontSize: 13, fontWeight: '600', color: '#64748b' },
+  textoChipActivo: { color: '#ffffff' },
+  preview: {
+    backgroundColor: '#ecfdf5',
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    marginBottom: 8,
   },
-  textoChip: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#64748b',
-  },
-  textoChipActivo: {
-    color: '#ffffff',
-  },
+  previewLabel: { fontSize: 11, fontWeight: 'bold', color: '#065f46' },
+  previewTexto: { fontSize: 12, color: '#047857', marginTop: 2 },
   input: {
     backgroundColor: '#f8fafc',
     borderWidth: 1,
@@ -161,30 +189,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#1f2937',
   },
-  area: {
-    minHeight: 70,
-    textAlignVertical: 'top',
-  },
-  boton: {
-    backgroundColor: '#16805f',
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  textoBoton: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-  cargando: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 14,
-  },
-  textoCargando: {
-    color: '#64748b',
-    fontSize: 13,
-  },
+  area: { minHeight: 70, textAlignVertical: 'top' },
+  boton: { backgroundColor: '#16805f', padding: 14, borderRadius: 8, alignItems: 'center' },
+  textoBoton: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
+  cargando: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 },
+  textoCargando: { color: '#64748b', fontSize: 13 },
+  mensaje: { marginTop: 12, textAlign: 'center', fontSize: 13, fontWeight: '600', color: '#16805f' },
 });

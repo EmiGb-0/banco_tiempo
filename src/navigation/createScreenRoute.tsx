@@ -21,7 +21,7 @@ export function createScreenRoute(Screen: ComponentType<ScreenNavigation>, defau
         const router = useRouter();
         const pathname = usePathname();
         const { state } = useLocalSearchParams();
-        const { saveRouteData, getRouteData } = useSession();
+        const { saveRouteData, getRouteData, currentUser, setCurrentUser, logout } = useSession();
         const data = typeof state === 'string' ? getRouteData(state) : undefined;
 
         function open(key: string, params: RouteData = {}) {
@@ -42,6 +42,18 @@ export function createScreenRoute(Screen: ComponentType<ScreenNavigation>, defau
             else open(fallback, params);
         }
 
-        return <Screen key={typeof state === 'string' ? state : undefined} {...defaults} {...data} onOpen={open} navigate={open} onBack={goBack} />;
+        return (
+            <Screen
+                key={typeof state === 'string' ? state : undefined}
+                {...defaults}
+                {...data}
+                currentUser={currentUser}
+                onUpdateUser={setCurrentUser}
+                onLogout={logout}
+                onOpen={open}
+                navigate={open}
+                onBack={goBack}
+            />
+        );
     };
 }

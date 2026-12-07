@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import AuthLayout from '../layouts/AuthLayout';
 import { colors, styles } from '../styles';
+import { autenticarUsuario } from '../../../repositories/usuariosRepository';
 
 const arrow = require('../../../../assets/participant/arrow.png');
 
@@ -9,21 +10,29 @@ export default function LoginScreen({ onLogin, onRegister }) {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [cargando, setCargando] = useState(false);
 
-    const handleLogin = () => {
-        const credentials = {
-            usuario: { password: 'usuario', role: 'user' },
-            admin: { password: 'admin', role: 'admin' },
-        };
-        const account = credentials[username.trim().toLowerCase()];
-
-        if (!account || account.password !== password) {
-            setError('Usuario o contraseña incorrectos.');
+    const handleLogin = async () => {
+        if (!username.trim() || !password) {
+            setError('Ingresa tu correo/usuario y contraseña.');
             return;
         }
 
+        setCargando(true);
         setError('');
-        onLogin(account.role);
+        try {
+            const user = await autenticarUsuario(username, password);
+            if (!user) {
+                setError('Usuario o contraseña incorrectos.');
+                return;
+            }
+            const role = user.id_rol === 1 ? 'admin' : 'user';
+            onLogin(role, user);
+        } catch (e) {
+            setError('No se pudo verificar la cuenta.');
+        } finally {
+            setCargando(false);
+        }
     };
 
     return (
@@ -66,9 +75,9 @@ export default function LoginScreen({ onLogin, onRegister }) {
                         <Text style={styles.hint}>Credenciales de prueba: usuario / usuario o admin / admin</Text>
                     </View>
                 ) : null}
-                <Pressable accessibilityRole="button" onPress={handleLogin} style={styles.button}>
+                <Pressable accessibilityRole="button" onPress={handleLogin} disabled={cargando} style={styles.button}>
                     <Image source={arrow} accessible={false} />
-                    <Text style={styles.buttonText}>Iniciar sesión</Text>
+                    <Text style={styles.buttonText}>{cargando ? 'Ingresando...' : 'Iniciar sesión'}</Text>
                 </Pressable>
             </View>
             <Pressable accessibilityRole="link" accessibilityLabel="Crear cuenta" hitSlop={12}

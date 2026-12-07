@@ -1,197 +1,82 @@
-
-import React, { useEffect, useState } from 'react';
-
-import {
-    Image,
-    Pressable,
-    Text,
-    View,
-    ActivityIndicator,
-    Alert
-} from 'react-native';
-
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { styles } from '../styles';
-
+import { colors, styles } from '../styles';
 import {
+    eliminarHabilidadUsuario,
     obtenerHabilidadesUsuario,
-    eliminarHabilidadUsuario
 } from '../../../repositories/habilidadesRepository';
 
-export default function SkillsScreen({ onOpen, idUsuario }) {
+export const skills = [
+    { name: 'Fotografía móvil', category: 'Creatividad', level: 'Intermedio', description: 'Composición y retratos con luz natural.' },
+    { name: 'Edición de imágenes', category: 'Creatividad', level: 'Intermedio', description: 'Ajustes de color y retoque con Photoshop.' },
+    { name: 'Reparación de computadoras', category: 'Tecnología', level: 'Básico', description: 'Mantenimiento preventivo y diagnóstico inicial.' },
+];
 
-    const [skills, setSkills] = useState([]);
+export default function SkillsScreen({ onBack, onOpen, currentUser }) {
+    const [lista, setLista] = useState([]);
     const [cargando, setCargando] = useState(true);
+    const idUsuario = currentUser?.id_usuario || 2;
 
-    // Consultar habilidades del usuario
-    const cargarHabilidades = async () => {
-        try {
-            const datos = await obtenerHabilidadesUsuario(idUsuario);
-            setSkills(datos);
-        } catch (error) {
-            console.error('Error al consultar habilidades:', error);
-            Alert.alert('Error', 'No se pudieron cargar las habilidades.');
-        } finally {
-            setCargando(false);
-        }
+    const cargar = () => {
+        obtenerHabilidadesUsuario(idUsuario)
+            .then(setLista)
+            .catch(() => {})
+            .finally(() => setCargando(false));
     };
 
     useEffect(() => {
-        if (idUsuario) {
-            cargarHabilidades();
-        } else {
-            setCargando(false);
-        }
+        cargar();
     }, [idUsuario]);
 
-    // Eliminar una habilidad del usuario
-    const eliminarSkill = (skill) => {
-        Alert.alert(
-            'Eliminar habilidad',
-            `¿Deseas eliminar ${skill.nombre} de tus habilidades?`,
-            [
-                {
-                    text: 'Cancelar',
-                    style: 'cancel'
-                },
-                {
-                    text: 'Eliminar',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            await eliminarHabilidadUsuario(
-                                idUsuario,
-                                skill.id_habilidad
-                            );
-
-                            await cargarHabilidades();
-
-                            Alert.alert(
-                                'Habilidad eliminada',
-                                'Se eliminó de tu lista correctamente.'
-                            );
-                        } catch (error) {
-                            console.error(error);
-                            Alert.alert(
-                                'Error',
-                                'No se pudo eliminar la habilidad.'
-                            );
-                        }
-                    }
-                }
-            ]
-        );
+    const confirmarEliminar = (hab) => {
+        const texto = `¿Eliminar la habilidad "${hab.nombre}"?`;
+        const borrar = async () => {
+            await eliminarHabilidadUsuario(idUsuario, hab.id_habilidad);
+            cargar();
+        };
+        if (Platform.OS === 'web') {
+            if (typeof window !== 'undefined' && window.confirm(texto)) borrar();
+            return;
+        }
+        Alert.alert('Eliminar habilidad', texto, [
+            { text: 'Cancelar', style: 'cancel' },
+            { text: 'Eliminar', style: 'destructive', onPress: borrar },
+        ]);
     };
 
     return (
         <UserLayout>
-
-            <Text style={styles.muted}>
-                Talentos que puedes compartir en tus servicios.
-            </Text>
-
-            {cargando ? (
-
-                <ActivityIndicator
-                    size="large"
-                    color="#16805f"
-                    style={{ marginVertical: 30 }}
-                />
-
-            ) : (
-
-                <>
-                    {skills.length > 0 ? (
-
-                        skills.map((skill) => (
-
-                            <View
-                                key={skill.id_habilidad}
-                                style={[styles.card, styles.padded]}
-                            >
-
-                                <Text style={styles.caption}>
-                                    {skill.categoria}
-                                </Text>
-
-                                <Text style={styles.label}>
-                                    {skill.nombre}
-                                </Text>
-
-                                <Text style={styles.small}>
-                                    {skill.descripcion}
-                                </Text>
-
-                                <View style={styles.wrap}>
-
-                                    <View style={styles.badge}>
-                                        <Text style={styles.badgeText}>
-                                            {skill.nivel}
-                                        </Text>
-                                    </View>
-
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        onPress={() => onOpen(
-                                            'editSkill',
-                                            { skill, idUsuario }
-                                        )}
-                                        style={styles.link}
-                                    >
-                                        <Text style={styles.accent}>
-                                            Editar
-                                        </Text>
-                                    </Pressable>
-
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        onPress={() => eliminarSkill(skill)}
-                                        style={styles.link}
-                                    >
-                                        <Image
-                                            source={icons.trash}
-                                            accessible={false}
-                                        />
-                                        <Text style={styles.small}>
-                                            Eliminar
-                                        </Text>
-                                    </Pressable>
-
-                                </View>
-
-                            </View>
-
-                        ))
-
-                    ) : (
-
-                        <View style={[styles.card, styles.padded]}>
-                            <Text style={styles.small}>
-                                Todavía no tienes habilidades registradas.
-                            </Text>
-                        </View>
-
-                    )}
-                </>
-
-            )}
-
-            <Pressable
-                accessibilityRole="button"
-                onPress={() => onOpen('addSkill', { idUsuario })}
-                style={styles.action}
-            >
-                <Image
-                    source={icons.plus}
-                    accessible={false}
-                />
-
-                <Text style={styles.actionText}>
-                    Registrar habilidad
-                </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Volver'} onPress={() => onBack('profile')} style={styles.row}>
+                <Image source={icons.back} accessible={false} />
+                <Text style={styles.muted}>Mi perfil</Text>
             </Pressable>
-
+            <Text accessibilityRole="header" style={styles.title}>Mis habilidades</Text>
+            <Text style={styles.muted}>Talentos que puedes compartir en tus servicios.</Text>
+            {cargando ? (
+                <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 20 }} />
+            ) : lista.map((hab) => (
+                <View key={hab.id_habilidad} style={[styles.card, styles.padded]}>
+                    <Text style={styles.caption}>{hab.categoria_nombre}</Text>
+                    <Text style={styles.label}>{hab.nombre}</Text>
+                    <Text style={styles.small}>{hab.descripcion}</Text>
+                    <View style={styles.wrap}>
+                        <View style={styles.badge}><Text style={styles.badgeText}>{hab.nivel}</Text></View>
+                        <Pressable accessibilityRole="button" onPress={() => onOpen('editSkill', { skill: hab })} style={styles.link}>
+                            <Text style={styles.accent}>Editar</Text>
+                        </Pressable>
+                        <Pressable accessibilityRole="button" onPress={() => confirmarEliminar(hab)} style={styles.row}>
+                            <Image source={icons.trash} accessible={false} />
+                            <Text style={styles.small}>Eliminar</Text>
+                        </Pressable>
+                    </View>
+                </View>
+            ))}
+            <Pressable accessibilityRole="button" onPress={() => onOpen('addSkill')} style={styles.action}>
+                <Image source={icons.plus} accessible={false} />
+                <Text style={styles.actionText}>Registrar habilidad</Text>
+            </Pressable>
         </UserLayout>
     );
 }

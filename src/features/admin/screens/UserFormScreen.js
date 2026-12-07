@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   Pressable,
+  Switch,
   Alert,
   ActivityIndicator,
   ScrollView,
@@ -61,7 +62,7 @@ export default function UserFormScreen({ usuario }) {
 
       if (esEdicion) {
         await actualizarUsuario(usuario.id_usuario, datos);
-        setMensaje('Usuario actualizado en SQLite correctamente.');
+        setMensaje('Usuario actualizado correctamente.');
         Alert.alert('Usuario actualizado', 'Los cambios se guardaron correctamente.');
       } else {
         await crearUsuario(datos);
@@ -73,7 +74,7 @@ export default function UserFormScreen({ usuario }) {
         setTelefono('');
         setIdRol(2);
         setActivo(true);
-        setMensaje('Usuario registrado en SQLite correctamente.');
+        setMensaje('Usuario registrado correctamente.');
         Alert.alert('Usuario creado', 'El usuario se dio de alta correctamente.');
       }
     } catch (error) {
@@ -167,15 +168,16 @@ export default function UserFormScreen({ usuario }) {
           </View>
 
           <Text style={styles.etiqueta}>Estado</Text>
-          <View style={styles.fila}>
-            <Pressable
-              onPress={() => setActivo(!activo)}
-              style={[styles.chip, activo && styles.chipActivo]}
-            >
-              <Text style={activo ? styles.textoBlanco : styles.textoGris}>
-                {activo ? '✓ Activo' : '✕ Inactivo'}
-              </Text>
-            </Pressable>
+          <View style={styles.filaSwitch}>
+            <Text style={activo ? styles.estadoActivo : styles.estadoInactivo}>
+              {activo ? 'Activo' : 'Inactivo'}
+            </Text>
+            <Switch
+              value={activo}
+              onValueChange={setActivo}
+              trackColor={{ false: '#cbd5e1', true: '#16805f' }}
+              thumbColor="#ffffff"
+            />
           </View>
         </View>
 
@@ -225,6 +227,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#f1f5f9',
   },
   chipActivo: { backgroundColor: '#16805f' },
+  filaSwitch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  estadoActivo: { color: '#16805f', fontWeight: 'bold', fontSize: 14 },
+  estadoInactivo: { color: '#64748b', fontWeight: 'bold', fontSize: 14 },
   textoBlanco: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
   textoGris: { color: '#64748b', fontWeight: 'bold', fontSize: 13 },
   boton: { backgroundColor: '#16805f', padding: 13, borderRadius: 8, alignItems: 'center' },

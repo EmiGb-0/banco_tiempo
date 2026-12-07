@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons, photos } from '../images';
-import { camera } from '../services';
 import { colors, styles } from '../styles';
+import { obtenerResumenUsuario } from '../../../repositories/usuariosRepository';
 
-export const email = 'alex.martin@correo.com';
+export const email = 'ana.martinez@universidad.edu';
 
 const links = [
     ['briefcase', 'Mis servicios', 'myServices'],
@@ -16,16 +17,31 @@ const links = [
     ['history', 'Mi actividad', 'userActivity'],
 ];
 
-export default function ProfileScreen({ onOpen }) {
+export default function ProfileScreen({ onOpen, currentUser, onLogout }) {
+    const idUsuario = currentUser?.id_usuario || 2;
+    const [resumen, setResumen] = useState({ usuario: currentUser, ofrecidos: 0, tomados: 0 });
+
+    useEffect(() => {
+        obtenerResumenUsuario(idUsuario)
+            .then(setResumen)
+            .catch(() => {});
+    }, [idUsuario]);
+
+    const user = resumen.usuario || currentUser;
+    const nombreCompleto = user
+        ? `${user.nombre} ${user.apellido_paterno || ''}`.trim()
+        : 'Ana Martinez';
+    const correo = user?.correo || email;
+
     return (
         <UserLayout contentStyle={{ gap: 18 }}>
             <Text accessibilityRole="header" style={styles.title}>Mi perfil</Text>
             <View style={[styles.row, { gap: 16 }]}>
                 <Image source={photos.alex} accessible={false} style={local.avatar} />
                 <View style={[styles.grow, styles.stack]}>
-                    <Text style={styles.heading}>{camera.person}</Text>
-                    <Text style={styles.small}>{email}</Text>
-                    <Text style={styles.caption}>Parte de la comunidad desde 2025</Text>
+                    <Text style={styles.heading}>{nombreCompleto}</Text>
+                    <Text style={styles.small}>{correo}</Text>
+                    <Text style={styles.caption}>Parte de la comunidad</Text>
                 </View>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={'Mis créditos'} onPress={() => onOpen('userCredits')} style={styles.balance}>
@@ -38,17 +54,17 @@ export default function ProfileScreen({ onOpen }) {
             <View style={local.metrics}>
                 <View style={local.stat}>
                     <View style={styles.between}>
-                        <Text style={styles.heading}>3</Text>
+                        <Text style={styles.heading}>{resumen.ofrecidos}</Text>
                         <Image source={icons.handshake} accessible={false} />
                     </View>
                     <Text style={styles.small}>Servicios ofrecidos</Text>
                 </View>
                 <View style={local.stat}>
                     <View style={styles.between}>
-                        <Text style={styles.heading}>6</Text>
+                        <Text style={styles.heading}>{resumen.tomados}</Text>
                         <Image source={icons.book} accessible={false} />
                     </View>
-                    <Text style={styles.small}>Intercambios tomados</Text>
+                    <Text style={styles.small}>Solicitudes enviadas</Text>
                 </View>
             </View>
             <View style={styles.card}>
@@ -60,11 +76,15 @@ export default function ProfileScreen({ onOpen }) {
                         <Image source={icons.right} accessible={false} />
                     </Pressable>
                 ))}
-                <View style={[styles.row, local.option, local.divider]}>
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => onLogout && onLogout()}
+                    style={[styles.row, local.option, local.divider]}
+                >
                     <Image source={icons.logout} accessible={false} />
                     <Text style={[styles.body, styles.grow]}>Cerrar sesión</Text>
                     <Image source={icons.right} accessible={false} />
-                </View>
+                </Pressable>
             </View>
         </UserLayout>
     );

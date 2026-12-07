@@ -9,7 +9,7 @@ const tabs = [
     ['dashboard', 'Dashboard', '▣'],
     ['creditos', 'Créditos', '◷'],
     ['categorias', 'Categorías', '□'],
-    ['usuarios', 'Usuarios', '☺'],
+    ['usuarios', 'Usuarios', '○'],
 ];
 
 export default function AdminTabs() {

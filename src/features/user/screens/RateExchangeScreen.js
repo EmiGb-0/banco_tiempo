@@ -26,7 +26,7 @@ export default function RateExchangeScreen({ onBack, onOpen, from = 'takenServic
                 puntuacion,
                 comentario,
             });
-            Alert.alert('¡Gracias por calificar!', 'Tu valoración se guardó en SQLite.');
+            Alert.alert('¡Gracias por calificar!', 'Tu valoración se registró correctamente.');
             onOpen('reviews');
         } catch {
             setError('No se pudo guardar la valoración.');

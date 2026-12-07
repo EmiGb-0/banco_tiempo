@@ -1,12 +1,37 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
-import { icons } from '../images';
-import { credits, english, excel, garden } from '../services';
-import { styles } from '../styles';
+import { icons, photos } from '../images';
+import { credits } from '../services';
+import { colors, styles } from '../styles';
+import { obtenerFavoritos } from '../../../repositories/serviciosRepository';
 
-const favorites = [excel, garden, english];
+const fotosPool = [photos.excel, photos.garden, photos.english, photos.camera];
 
-export default function FavoritesScreen({ onOpen }) {
+export default function FavoritesScreen({ onOpen, currentUser }) {
+    const [favorites, setFavorites] = useState([]);
+    const [cargando, setCargando] = useState(true);
+
+    useEffect(() => {
+        obtenerFavoritos(currentUser?.id_usuario || 2)
+            .then((lista) =>
+                setFavorites(
+                    lista.map((s, idx) => ({
+                        ...s,
+                        name: s.titulo,
+                        category: s.categoria_nombre,
+                        person: s.proveedor,
+                        hours: Number(s.duracion_estimada) || 1,
+                        mode: s.modalidad,
+                        description: s.descripcion,
+                        photo: fotosPool[idx % fotosPool.length],
+                    }))
+                )
+            )
+            .catch(() => {})
+            .finally(() => setCargando(false));
+    }, [currentUser]);
+
     return (
         <UserLayout contentStyle={{ gap: 16 }}>
             <View style={styles.between}>
@@ -17,28 +42,32 @@ export default function FavoritesScreen({ onOpen }) {
                 <Text style={styles.label}>{favorites.length} servicios guardados</Text>
                 <Text style={styles.small}>Más recientes</Text>
             </View>
-            {favorites.map((service) => (
-                <Pressable accessibilityRole="button" accessibilityLabel={service.name} onPress={() => onOpen('savedService', { service })} key={service.name} style={[styles.card, styles.photoCard, local.tall]}>
-                    <Image source={service.photo} accessible={false} style={styles.cardPhoto} />
-                    <View style={styles.cardContent}>
-                        <View style={styles.between}>
+            {cargando ? (
+                <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 20 }} />
+            ) : favorites.length > 0 ? (
+                favorites.map((service) => (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={service.name}
+                        onPress={() => onOpen('savedService', { service })}
+                        key={service.id_servicio}
+                        style={[styles.card, styles.photoCard, local.tall]}
+                    >
+                        <Image source={service.photo} accessible={false} style={styles.cardPhoto} />
+                        <View style={styles.cardContent}>
                             <Text style={styles.caption}>{service.category}</Text>
-                            {service.rating && (
-                                <View style={[styles.row, { gap: 3 }]}>
-                                    <Image source={icons.rating} accessible={false} />
-                                    <Text style={styles.small}>{service.rating}</Text>
-                                </View>
-                            )}
+                            <Text style={styles.body}>{service.name}</Text>
+                            <Text style={styles.small}>{service.person}</Text>
+                            <View style={styles.between}>
+                                <Text style={[styles.credit, styles.grow]}>{service.hours} h · {credits(service.hours)}</Text>
+                                <Image source={icons.saved} accessible={false} />
+                            </View>
                         </View>
-                        <Text style={styles.body}>{service.name}</Text>
-                        <Text style={styles.small}>{service.person}</Text>
-                        <View style={styles.between}>
-                            <Text style={[styles.credit, styles.grow]}>{service.hours} h · {credits(service.hours)}</Text>
-                            <Image source={icons.saved} accessible={false} />
-                        </View>
-                    </View>
-                </Pressable>
-            ))}
+                    </Pressable>
+                ))
+            ) : (
+                <Text style={styles.muted}>Aún no tienes servicios guardados en favoritos.</Text>
+            )}
         </UserLayout>
     );
 }

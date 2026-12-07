@@ -1,8 +1,10 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
 import { camera, english, excel } from '../services';
 import { colors, styles } from '../styles';
+import { obtenerSolicitudesEnviadas } from '../../../repositories/solicitudesRepository';
 
 export const requests = [
     {
@@ -32,30 +34,54 @@ export const requests = [
     },
 ];
 
-const detailScreens = {
-    'Pendiente de aprobación': 'requestPending',
-    Aceptado: 'requestAccepted',
-    Rechazado: 'requestRejected',
+const detailByEstado = {
+    Pendiente: { screen: 'requestPending', icon: icons.clockSmall, color: colors.sand },
+    Aceptada: { screen: 'requestAccepted', icon: icons.accepted, color: colors.mint },
+    Rechazada: { screen: 'requestRejected', icon: icons.rejected, color: colors.background },
 };
 
-export default function RequestsScreen({ onOpen }) {
+export default function RequestsScreen({ onOpen, currentUser }) {
+    const [lista, setLista] = useState([]);
+    const [cargando, setCargando] = useState(true);
+
+    useEffect(() => {
+        obtenerSolicitudesEnviadas(currentUser?.id_usuario || 2)
+            .then(setLista)
+            .catch(() => {})
+            .finally(() => setCargando(false));
+    }, [currentUser]);
+
     return (
         <UserLayout>
-            <Text style={styles.muted}>Solicitudes enviadas y recibidas para intercambiar servicios.</Text>
-            {requests.map(({ id, service, person, date, status, icon, color }, index) => (
-                <Pressable accessibilityRole="button" accessibilityLabel={id + ' · ' + service.name} onPress={() => onOpen(detailScreens[status], { example: index })} key={id} style={[styles.card, styles.padded]}>
-                    <Text style={styles.caption}>{id} · {service.category}</Text>
-                    <Text style={styles.body}>{service.name}</Text>
-                    <Text style={styles.small}>{person} · {date}</Text>
-                    <View style={[styles.badge, { backgroundColor: color }]}>
-                        <Image source={icon} accessible={false} />
-                        <Text style={styles.badgeText}>{status}</Text>
-                    </View>
-                </Pressable>
-            ))}
-            <Pressable accessibilityRole="button" onPress={() => onOpen('createRequest')} style={styles.action}>
+            <Text accessibilityRole="header" style={styles.title}>Mis solicitudes</Text>
+            <Text style={styles.muted}>Solicitudes enviadas para intercambiar servicios.</Text>
+            {cargando ? (
+                <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 20 }} />
+            ) : lista.map((sol) => {
+                const meta = detailByEstado[sol.estado] || detailByEstado.Pendiente;
+                return (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => onOpen(meta.screen)}
+                        key={sol.id_solicitud}
+                        style={[styles.card, styles.padded]}
+                    >
+                        <Text style={styles.caption}>S-{sol.id_solicitud} · {sol.categoria_nombre}</Text>
+                        <Text style={styles.body}>{sol.servicio_titulo}</Text>
+                        <Text style={styles.small}>
+                            {sol.proveedor} · {String(sol.fecha_solicitud).slice(0, 10)}
+                        </Text>
+                        {sol.mensaje ? <Text style={styles.muted}>{sol.mensaje}</Text> : null}
+                        <View style={[styles.badge, { backgroundColor: meta.color }]}>
+                            <Image source={meta.icon} accessible={false} />
+                            <Text style={styles.badgeText}>{sol.estado}</Text>
+                        </View>
+                    </Pressable>
+                );
+            })}
+            <Pressable accessibilityRole="button" onPress={() => onOpen('explore')} style={styles.action}>
                 <Image source={icons.plus} accessible={false} />
-                <Text style={styles.actionText}>Crear solicitud</Text>
+                <Text style={styles.actionText}>Explorar servicios</Text>
             </Pressable>
         </UserLayout>
     );

@@ -64,7 +64,7 @@ export default function EditServiceScreen({ onBack, servicio: servicioInicial })
                 modalidad,
                 duracion_estimada: horasNum,
             });
-            Alert.alert('Servicio actualizado', 'Los cambios se guardaron en SQLite.');
+            Alert.alert('Servicio actualizado', 'Los cambios se guardaron correctamente.');
             onBack('manageService', { idServicio });
         } catch {
             setMensaje('No se pudieron guardar los cambios.');

@@ -3,7 +3,7 @@ import {View,Text,TextInput,Pressable,FlatList,Alert,ActivityIndicator,ScrollVie
 } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
 
-export default function AdminHomeScreen() {
+export default function AdminHomeScreen({ onLogout }) {
  
   const [titulo, setTitulo] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -61,7 +61,14 @@ export default function AdminHomeScreen() {
       <ScrollView style={styles.contenedor} showsVerticalScrollIndicator={false}>
         
         <View style={styles.banner}>
-          <Text style={styles.bannerSaludo}>Hola, Administrador</Text>
+          <View style={styles.bannerTop}>
+            <Text style={styles.bannerSaludo}>Hola, Administrador</Text>
+            {onLogout ? (
+              <Pressable onPress={onLogout} style={styles.botonSalir}>
+                <Text style={styles.textoSalir}>Cerrar sesión</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Text style={styles.bannerHoras}>1,248 horas</Text>
           <Text style={styles.bannerDetalle}>
             Intercambiadas por la comunidad este mes
@@ -159,6 +166,22 @@ const styles = StyleSheet.create({
   bannerSaludo: {
     color: '#d5ebdd',
     fontSize: 14,
+  },
+  bannerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  botonSalir: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  textoSalir: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: 'bold',
   },
   bannerHoras: {
     color: '#ffffff',

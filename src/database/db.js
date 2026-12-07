@@ -252,5 +252,68 @@ async function inicializarBD() {
     });
   }
 
+  if (version < 3) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS reportes (
+          id_reporte INTEGER PRIMARY KEY AUTOINCREMENT,
+          titulo TEXT NOT NULL,
+          tipo TEXT NOT NULL,
+          formato TEXT NOT NULL,
+          peso TEXT NOT NULL DEFAULT '120 KB',
+          nota TEXT,
+          resumen_datos TEXT,
+          estado TEXT NOT NULL DEFAULT 'Listo',
+          fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        INSERT OR IGNORE INTO movimientos_credito (id_movimiento, id_usuario, id_intercambio, tipo_movimiento, cantidad, descripcion) VALUES
+          (1, 2, 1, 'Debito', 1.50, 'Creditos utilizados por asesoria de MySQL'),
+          (2, 3, 1, 'Credito', 1.50, 'Creditos recibidos por asesoria de MySQL'),
+          (3, 3, 2, 'Debito', 2.00, 'Creditos utilizados por pagina web'),
+          (4, 2, 2, 'Credito', 2.00, 'Creditos recibidos por pagina web'),
+          (5, 7, 3, 'Debito', 2.00, 'Creditos utilizados por asesoria de Java'),
+          (6, 6, 3, 'Credito', 2.00, 'Creditos recibidos por asesoria de Java');
+
+        INSERT OR IGNORE INTO reportes (id_reporte, titulo, tipo, formato, peso, nota, resumen_datos, estado, fecha_creacion) VALUES
+          (1, 'Usuarios activos', 'Usuarios', 'PDF', '1.2 MB', 'Corte general de estudiantes registrados', '7 usuarios registrados · 7 activos · 1 administrador', 'Listo', '2026-11-05'),
+          (2, 'Servicios publicados', 'Servicios', 'Excel', '860 KB', 'Listado por categoría y modalidad', '8 servicios publicados en 5 categorías', 'Listo', '2026-11-01'),
+          (3, 'Movimientos de créditos', 'Créditos', 'CSV', '420 KB', 'Balance de horas intercambiadas', '6 movimientos · 11.00 créditos totales', 'Listo', '2026-10-28'),
+          (4, 'Actividad mensual', 'Actividad', 'PDF', '540 KB', 'Resumen de solicitudes e intercambios', '6 solicitudes · 3 intercambios completados', 'Listo', '2026-11-05');
+      `);
+
+      await db.execAsync('PRAGMA user_version = 3;');
+    });
+  }
+
+  if (version < 4) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        INSERT OR IGNORE INTO usuario_habilidad (id_usuario, id_habilidad, nivel) VALUES
+          (2, 6, 'Avanzado'),
+          (2, 7, 'Intermedio'),
+          (2, 8, 'Intermedio'),
+          (3, 4, 'Avanzado'),
+          (3, 5, 'Avanzado'),
+          (3, 2, 'Intermedio'),
+          (4, 11, 'Avanzado'),
+          (5, 9, 'Avanzado'),
+          (6, 2, 'Intermedio'),
+          (7, 1, 'Avanzado');
+
+        INSERT OR IGNORE INTO favoritos (id_favorito, id_usuario, id_servicio) VALUES
+          (1, 2, 6),
+          (2, 2, 3),
+          (3, 3, 1),
+          (4, 4, 2),
+          (5, 5, 8),
+          (6, 6, 7),
+          (7, 7, 5);
+      `);
+
+      await db.execAsync('PRAGMA user_version = 4;');
+    });
+  }
+
   return db;
 }

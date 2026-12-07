@@ -1,41 +1,90 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { camera, credits, excel, time } from '../services';
+import { credits, excel, time } from '../services';
 import { styles } from '../styles';
+import {
+    agregarFavorito,
+    esFavorito,
+    quitarFavorito,
+} from '../../../repositories/serviciosRepository';
 
-export default function ViewServiceScreen({ saved = false, service = excel, from, category, onOpen }) {
+export default function ViewServiceScreen({
+    saved = false,
+    service = excel,
+    from,
+    category,
+    onBack,
+    onOpen,
+    currentUser,
+}) {
+    const backTo = from || (saved ? 'favorites' : 'explore');
+    const idUsuario = currentUser?.id_usuario || 2;
+    const idServicio = service?.id_servicio;
+    const [favorito, setFavorito] = useState(saved);
+
+    useEffect(() => {
+        if (idServicio) {
+            esFavorito(idUsuario, idServicio).then(setFavorito).catch(() => {});
+        }
+    }, [idUsuario, idServicio]);
+
+    const toggleFavorito = async () => {
+        if (!idServicio) return;
+        if (favorito) {
+            await quitarFavorito(idUsuario, idServicio);
+            setFavorito(false);
+            Alert.alert('Favoritos', 'Servicio quitado de tus favoritos.');
+        } else {
+            await agregarFavorito(idUsuario, idServicio);
+            setFavorito(true);
+            Alert.alert('Favoritos', 'Servicio guardado en tus favoritos.');
+        }
+    };
+
+    const horas = Number(service.hours || service.duracion_estimada) || 1;
+    const titulo = service.name || service.titulo;
+    const categoria = service.category || service.categoria_nombre;
+    const proveedor = service.person || service.proveedor;
+    const modalidad = service.mode || service.modalidad || 'Virtual';
+    const descripcion = service.description || service.descripcion;
+    const esPropio = idServicio && service.id_usuario === idUsuario;
+
     const facts = [
-        ['Duración', time(service.hours)],
-        ['Costo', credits(service.hours)],
-        ['Modalidad', service.mode],
+        ['Duración', time(horas)],
+        ['Costo', credits(horas)],
+        ['Modalidad', modalidad],
     ];
 
     return (
         <UserLayout contentStyle={{ gap: 10 }}>
-            <Image source={service.banner || service.photo} accessible={false} style={local.banner} />
+            <View style={styles.between}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Volver" hitSlop={12}
+                    onPress={() => onBack(backTo, { category })}>
+                    <Image source={icons.back} accessible={false} />
+                </Pressable>
+                <Text accessibilityRole="header" style={styles.label}>{favorito ? 'Servicio guardado' : 'Ver servicio'}</Text>
+                <Pressable accessibilityRole="button" onPress={toggleFavorito} hitSlop={10}>
+                    <Image source={favorito ? icons.saved : icons.heart} accessible={false} />
+                </Pressable>
+            </View>
+            <Image source={service.banner || service.photo || excel.photo} accessible={false} style={local.banner} />
             <View style={styles.stack}>
-                <View style={styles.between}>
-                    <Text style={styles.accent}>{service.category}</Text>
-                    {service.rating && (
-                        <Text style={styles.small}>
-                            ★ {service.rating}{service.ratingCount ? ` · ${service.ratingCount} valoraciones` : ''}
-                        </Text>
-                    )}
-                </View>
-                <Text style={styles.heading}>{service.name}</Text>
+                <Text style={styles.accent}>{categoria}</Text>
+                <Text style={styles.heading}>{titulo}</Text>
             </View>
             <View style={styles.row}>
                 {service.avatar && <Image source={service.avatar} accessible={false} style={local.avatar} />}
                 <View style={styles.grow}>
-                    <Text style={styles.label}>{service.person}</Text>
-                    <Text style={styles.small}>{service === excel ? 'Comparte su talento desde 2024' : 'Participante de Banco de Tiempo'}</Text>
+                    <Text style={styles.label}>{proveedor}</Text>
+                    <Text style={styles.small}>Participante de Banco de Tiempo</Text>
                 </View>
                 <Image source={icons.verified} accessible={false} />
             </View>
             <View style={styles.stack}>
                 <Text style={styles.body}>Lo que aprenderás</Text>
-                <Text style={styles.muted}>{service.description}</Text>
+                <Text style={styles.muted}>{descripcion}</Text>
             </View>
             <View style={[styles.panel, styles.row, { padding: 12 }]}>
                 {facts.map(([label, value]) => (
@@ -45,34 +94,31 @@ export default function ViewServiceScreen({ saved = false, service = excel, from
                     </View>
                 ))}
             </View>
-            <View style={styles.row}>
-                <Image source={icons.calendar} accessible={false} />
-                <View style={styles.grow}>
-                    <Text style={styles.label}>Disponibilidad</Text>
-                    <Text style={styles.small}>{service.availability}</Text>
-                </View>
-            </View>
-            {service === camera ? (
-                <Pressable accessibilityRole="button" style={styles.action} onPress={() => onOpen('manageService')}>
+            {esPropio ? (
+                <Pressable accessibilityRole="button" style={styles.action} onPress={() => onOpen('manageService', { idServicio })}>
                     <Text style={styles.actionText}>Administrar servicio</Text>
                 </Pressable>
             ) : (
                 <>
                     <View style={styles.notice}>
-                        <Text style={[styles.accent, { textAlign: 'center' }]}>{time(service.hours)} = {credits(service.hours)}</Text>
+                        <Text style={[styles.accent, { textAlign: 'center' }]}>{time(horas)} = {credits(horas)}</Text>
                         <Text style={styles.small}>Esta solicitud requiere aprobación. Tus créditos se descontarán al confirmar el intercambio.</Text>
                     </View>
                     <Pressable accessibilityRole="button" style={styles.action}
-                        onPress={() => onOpen('createRequest', { service, backTo: saved ? 'savedService' : 'viewService', from, category })}>
+                        onPress={() => onOpen('createRequest', { service, backTo: favorito ? 'savedService' : 'viewService', from, category })}>
                         <Image source={icons.arrow} accessible={false} />
                         <Text style={styles.actionText}>Solicitar servicio</Text>
                     </Pressable>
                 </>
             )}
-            {saved && (
-                <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={[styles.action, styles.outline]}>
+            {favorito && (
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={toggleFavorito}
+                    style={[styles.action, styles.outline]}
+                >
                     <Text style={[styles.actionText, styles.outlineText]}>Quitar de favoritos</Text>
-                </View>
+                </Pressable>
             )}
         </UserLayout>
     );

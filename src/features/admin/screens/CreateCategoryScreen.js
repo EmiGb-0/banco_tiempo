@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   Pressable,
+  Switch,
   Alert,
   ActivityIndicator,
   ScrollView,
@@ -47,7 +48,7 @@ export default function CreateCategoryScreen({ categoria }) {
 
       if (esEdicion) {
         await actualizarCategoria(categoria.id_categoria, datos);
-        setMensaje('La categoría se actualizó en SQLite correctamente.');
+        setMensaje('La categoría se actualizó correctamente.');
         Alert.alert('Categoría actualizada', 'Los cambios se guardaron correctamente.');
       } else {
         await crearCategoria(datos);
@@ -56,8 +57,8 @@ export default function CreateCategoryScreen({ categoria }) {
         setColor('#16805f');
         setIcono('✎');
         setActiva(true);
-        setMensaje('La categoría se guardó en SQLite correctamente.');
-        Alert.alert('Categoría creada', 'La categoría se guardó en SQLite correctamente.');
+        setMensaje('La categoría se guardó correctamente.');
+        Alert.alert('Categoría creada', 'La categoría se guardó correctamente.');
       }
     } catch (error) {
       if (String(error).includes('UNIQUE')) {
@@ -122,15 +123,16 @@ export default function CreateCategoryScreen({ categoria }) {
           </View>
 
           <Text style={styles.etiqueta}>Estado</Text>
-          <View style={styles.fila}>
-            <Pressable
-              onPress={() => setActiva(!activa)}
-              style={[styles.chip, activa && styles.chipActivo]}
-            >
-              <Text style={activa ? styles.textoBlanco : styles.textoGris}>
-                {activa ? '✓ Activa' : '✕ Inactiva'}
-              </Text>
-            </Pressable>
+          <View style={styles.filaSwitch}>
+            <Text style={activa ? styles.estadoActivo : styles.estadoInactivo}>
+              {activa ? 'Activa' : 'Inactiva'}
+            </Text>
+            <Switch
+              value={activa}
+              onValueChange={setActiva}
+              trackColor={{ false: '#cbd5e1', true: '#16805f' }}
+              thumbColor="#ffffff"
+            />
           </View>
         </View>
 
@@ -193,6 +195,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#f1f5f9',
   },
   chipActivo: { backgroundColor: '#16805f' },
+  filaSwitch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  estadoActivo: { color: '#16805f', fontWeight: 'bold', fontSize: 14 },
+  estadoInactivo: { color: '#64748b', fontWeight: 'bold', fontSize: 14 },
   textoBlanco: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
   textoGris: { color: '#64748b', fontWeight: 'bold', fontSize: 13 },
   boton: { backgroundColor: '#16805f', padding: 13, borderRadius: 8, alignItems: 'center' },

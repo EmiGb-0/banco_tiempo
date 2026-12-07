@@ -1,16 +1,57 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons, photos } from '../images';
-import { credits, excel, garden } from '../services';
-import { styles } from '../styles';
+import { credits } from '../services';
+import { colors, styles } from '../styles';
+import { obtenerCategorias } from '../../../repositories/categoriasRepository';
+import { obtenerServiciosPublicados } from '../../../repositories/serviciosRepository';
 
-export default function UserHomeScreen({ onOpen }) {
+const fotosPool = [photos.excel, photos.garden, photos.english, photos.camera];
+
+function mapearServicio(s, index) {
+    return {
+        ...s,
+        name: s.titulo,
+        category: s.categoria_nombre,
+        person: s.proveedor,
+        hours: Number(s.duracion_estimada) || 1,
+        mode: s.modalidad,
+        description: s.descripcion,
+        availability: 'A convenir',
+        photo: fotosPool[index % fotosPool.length],
+    };
+}
+
+export default function UserHomeScreen({ onOpen, currentUser }) {
+    const [busqueda, setBusqueda] = useState('');
+    const [categoriaActiva, setCategoriaActiva] = useState('Todos');
+    const [categorias, setCategorias] = useState(['Todos']);
+    const [servicios, setServicios] = useState([]);
+
+    useEffect(() => {
+        obtenerCategorias('')
+            .then((cats) => {
+                const activas = cats.filter((c) => c.estado === 'Activa').map((c) => c.nombre);
+                setCategorias(['Todos', ...activas]);
+            })
+            .catch(() => {});
+    }, []);
+
+    useEffect(() => {
+        obtenerServiciosPublicados(categoriaActiva, busqueda)
+            .then((lista) => setServicios(lista.map(mapearServicio)))
+            .catch(() => {});
+    }, [categoriaActiva, busqueda]);
+
+    const primerNombre = currentUser?.nombre || 'Alex';
+
     return (
         <UserLayout>
             <View style={styles.row}>
                 <Image source={photos.alexHome} accessible={false} style={local.avatar} />
                 <View style={styles.grow}>
-                    <Text accessibilityRole="header" style={styles.heading}>Hola, Alex</Text>
+                    <Text accessibilityRole="header" style={styles.heading}>Hola, {primerNombre}</Text>
                     <Text style={styles.small}>¿Qué te gustaría aprender hoy?</Text>
                 </View>
                 <Image source={icons.bell} accessible={false} />
@@ -24,14 +65,27 @@ export default function UserHomeScreen({ onOpen }) {
             </Pressable>
             <View style={styles.field}>
                 <Image source={icons.search} accessible={false} />
-                <Text style={styles.muted}>Busca un talento o servicio</Text>
+                <TextInput
+                    style={[styles.grow, { color: colors.text }]}
+                    placeholder="Busca un talento o servicio"
+                    placeholderTextColor={colors.muted}
+                    value={busqueda}
+                    onChangeText={setBusqueda}
+                />
             </View>
             <View style={styles.wrap}>
-                {['Todos', 'Tecnología', 'Educación', 'Hogar'].map((label) => (
-                    <View key={label} style={[styles.chip, label === 'Todos' && styles.selected]}>
-                        <Text style={[styles.small, label === 'Todos' && styles.white]}>{label}</Text>
-                    </View>
-                ))}
+                {categorias.slice(0, 5).map((label) => {
+                    const selected = label === categoriaActiva;
+                    return (
+                        <Pressable
+                            key={label}
+                            onPress={() => setCategoriaActiva(label)}
+                            style={[styles.chip, selected && styles.selected]}
+                        >
+                            <Text style={[styles.small, selected && styles.white]}>{label}</Text>
+                        </Pressable>
+                    );
+                })}
             </View>
             <View style={styles.between}>
                 <Text style={styles.section}>Recomendados</Text>
@@ -39,19 +93,17 @@ export default function UserHomeScreen({ onOpen }) {
                     <Text style={styles.accent}>Ver todos</Text>
                 </Pressable>
             </View>
-            {[excel, garden].map((service) => (
-                <Pressable accessibilityRole="button" accessibilityLabel={service.name} onPress={() => onOpen('viewService', { service, from: 'userHome' })} key={service.name} style={[styles.card, styles.photoCard, local.tall]}>
+            {servicios.slice(0, 4).map((service) => (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={service.name}
+                    onPress={() => onOpen('viewService', { service, from: 'userHome' })}
+                    key={service.id_servicio}
+                    style={[styles.card, styles.photoCard, local.tall]}
+                >
                     <Image source={service.photo} accessible={false} style={styles.cardPhoto} />
                     <View style={styles.cardContent}>
-                        <View style={styles.between}>
-                            <Text style={styles.caption}>{service.category}</Text>
-                            {service.rating && (
-                                <View style={[styles.row, { gap: 3 }]}>
-                                    <Image source={icons.rating} accessible={false} />
-                                    <Text style={styles.small}>{service.rating}</Text>
-                                </View>
-                            )}
-                        </View>
+                        <Text style={styles.caption}>{service.category}</Text>
                         <Text style={styles.body}>{service.name}</Text>
                         <Text style={styles.small}>{service.person}</Text>
                         <Text style={styles.credit}>{service.hours} h · {credits(service.hours)}</Text>
