@@ -1,7 +1,9 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
+import { obtenerDatosDashboard } from '../../../repositories/reportesRepository';
+import { obtenerResumenCreditos } from '../../../repositories/creditosRepository';
  
 // Constantes de diseño y tema
 const colores = {
@@ -51,82 +53,34 @@ function Chip({ texto, activo, onPress }) {
   );
 }
  
-const SEMANAS = [
-  { etiqueta: 'S1', valor: 48 },
-  { etiqueta: 'S2', valor: 72 },
-  { etiqueta: 'S3', valor: 60 },
-  { etiqueta: 'S4', valor: 95 },
-  { etiqueta: 'S5', valor: 84 },
-];
- 
-const CATEGORIAS = [
-  { nombre: 'Educación', porcentaje: 82, total: 41 },
-  { nombre: 'Creatividad', porcentaje: 62, total: 24 },
-  { nombre: 'Tecnología', porcentaje: 50, total: 22 },
-  { nombre: 'Hogar', porcentaje: 36, total: 18 },
-];
- 
-const DATOS_PERIODO = {
-  Semana: { usuarios: '84', servicios: '31', horas: '295', creditos: '1,120' },
-  Mes: { usuarios: '342', servicios: '128', horas: '1,248', creditos: '4,560' },
-  Año: { usuarios: '1,290', servicios: '540', horas: '8,420', creditos: '14,800' },
-};
-
 export default function DashboardScreen() {
-  const [periodo, setPeriodo] = useState('Mes');
-  const datos = DATOS_PERIODO[periodo];
-
+  const [periodo, setPeriodo] = useState('Total');
+  const [datos, setDatos] = useState({ usuarios: 0, servicios: 0, solicitudes: 0, intercambios: 0, horas: 0, categorias: [] });
+  const [creditos, setCreditos] = useState(0);
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => {
+    Promise.all([obtenerDatosDashboard(), obtenerResumenCreditos()])
+      .then(([resumen, mov]) => { setDatos(resumen); setCreditos(mov.otorgados - mov.utilizados); })
+      .catch(error => console.error('Error al cargar dashboard:', error))
+      .finally(() => setCargando(false));
+  }, []);
   return (
     <AdminLayout>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 32, gap: espacio.lg }}
-      >
-        <View style={estilos.header}>
-          <Text style={estilos.titulo}>Dashboard</Text>
-          <Text style={estilos.subtitulo}>Noviembre 2026 · {periodo}</Text>
-        </View>
- 
-        <View style={estilos.fila}>
-          {['Semana', 'Mes', 'Año'].map((p) => (
-            <Chip key={p} texto={p} activo={periodo === p} onPress={() => setPeriodo(p)} />
-          ))}
-        </View>
- 
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, gap: espacio.lg }}>
+        <View style={estilos.header}><Text style={estilos.titulo}>Dashboard</Text><Text style={estilos.subtitulo}>Resumen general de la base de datos local</Text></View>
+        <View style={estilos.fila}><Chip texto="Total" activo={periodo === 'Total'} onPress={() => setPeriodo('Total')} /></View>
         <View style={estilos.grid}>
-          <StatCard etiqueta="Usuarios activos" valor={datos.usuarios} detalle="+5.6%" destacada />
-          <StatCard etiqueta="Servicios publicados" valor={datos.servicios} detalle="+4.9%" />
-          <StatCard etiqueta="Horas intercambiadas" valor={datos.horas} detalle="+12%" />
-          <StatCard etiqueta="Créditos en circulación" valor={datos.creditos} />
+          <StatCard etiqueta="Usuarios activos" valor={String(datos.usuarios)} destacada />
+          <StatCard etiqueta="Servicios publicados" valor={String(datos.servicios)} />
+          <StatCard etiqueta="Intercambios completados" valor={String(datos.intercambios)} />
+          <StatCard etiqueta="Créditos netos" valor={Math.round(creditos)} />
         </View>
- 
-        <Seccion titulo="Horas intercambiadas por semana">
-          <Tarjeta>
-            <View style={estilos.grafica}>
-              {SEMANAS.map((s) => (
-                <View key={s.etiqueta} style={estilos.barraContenedor}>
-                  <Text style={estilos.barraValor}>{s.valor}</Text>
-                  <View style={[estilos.barra, { height: s.valor * 1.3 }]} />
-                  <Text style={estilos.barraEtiqueta}>{s.etiqueta}</Text>
-                </View>
-              ))}
-            </View>
-          </Tarjeta>
+        <Seccion titulo="Horas intercambiadas">
+          <Tarjeta><Text style={componentEstilos.statValor}>{cargando ? '...' : `${Math.round(datos.horas)} h`}</Text><Text style={componentEstilos.statDetalle}>Total de horas de intercambios completados</Text></Tarjeta>
         </Seccion>
- 
-        <Seccion titulo="Categorías más solicitadas">
+        <Seccion titulo="Categorías con más servicios publicados">
           <Tarjeta style={{ gap: espacio.md }}>
-            {CATEGORIAS.map((c) => (
-              <View key={c.nombre} style={{ gap: 6 }}>
-                <View style={estilos.filaEntre}>
-                  <Text style={estilos.categoriaNombre}>{c.nombre}</Text>
-                  <Text style={estilos.barraEtiqueta}>{c.total} servicios</Text>
-                </View>
-                <View style={estilos.progresoFondo}>
-                  <View style={[estilos.progreso, { width: `${c.porcentaje}%` }]} />
-                </View>
-              </View>
-            ))}
+            {datos.categorias.length ? datos.categorias.map(c => <View key={c.nombre} style={{ gap: 6 }}><View style={estilos.filaEntre}><Text style={estilos.categoriaNombre}>{c.nombre}</Text><Text style={estilos.barraEtiqueta}>{c.total} servicios</Text></View><View style={estilos.progresoFondo}><View style={[estilos.progreso, { width: `${c.porcentaje}%` }]} /></View></View>) : <Text style={componentEstilos.statDetalle}>No hay servicios publicados.</Text>}
           </Tarjeta>
         </Seccion>
       </ScrollView>

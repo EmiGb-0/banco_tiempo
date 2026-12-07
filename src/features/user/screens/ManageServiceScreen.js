@@ -3,23 +3,31 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
 import { icons } from '../images';
-import { camera, cameraAvailability, credits, time } from '../services';
+import { camera, credits, time } from '../services';
 import { styles } from '../styles';
 import {
     cambiarEstadoServicio,
     eliminarServicio,
     obtenerServicio,
 } from '../../../repositories/serviciosRepository';
+import { obtenerDisponibilidadServicio } from '../../../repositories/disponibilidadRepository';
+import { obtenerHabilidadesServicio } from '../../../repositories/serviciosRepository';
 
 export default function ManageServiceScreen({ onOpen, idServicio }) {
     const [servicio, setServicio] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [mensaje, setMensaje] = useState('');
+    const [disponibilidad, setDisponibilidad] = useState([]);
+    const [habilidades, setHabilidades] = useState([]);
 
     const cargar = useCallback(async () => {
         try {
             const dato = await obtenerServicio(idServicio);
             setServicio(dato);
+            if (dato) {
+                const [horarios, skills] = await Promise.all([obtenerDisponibilidadServicio(idServicio), obtenerHabilidadesServicio(idServicio)]);
+                setDisponibilidad(horarios); setHabilidades(skills);
+            }
         } catch (error) {
             console.error('Error al cargar servicio:', error);
         } finally {
@@ -111,8 +119,9 @@ export default function ManageServiceScreen({ onOpen, idServicio }) {
             <Text style={styles.muted}>{servicio.descripcion}</Text>
             <View style={styles.stack}>
                 <Text style={styles.label}>Disponibilidad</Text>
-                <Text style={styles.small}>{cameraAvailability}</Text>
+                {disponibilidad.length ? disponibilidad.map((item) => <Text key={item.id_disponibilidad} style={styles.small}>{['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][item.dia_semana]} · {item.hora_inicio}–{item.hora_fin}</Text>) : <Text style={styles.small}>A convenir</Text>}
             </View>
+            {habilidades.length ? <View style={styles.stack}><Text style={styles.label}>Habilidades relacionadas</Text><Text style={styles.small}>{habilidades.map((h) => h.nombre).join(' · ')}</Text></View> : null}
             {mensaje ? <Text style={styles.accent}>{mensaje}</Text> : null}
             <Pressable accessibilityRole="button" onPress={() => onOpen('editService', { servicio })} style={styles.action}>
                 <Image source={icons.arrow} accessible={false} />

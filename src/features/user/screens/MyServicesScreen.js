@@ -14,7 +14,7 @@ export default function MyServicesScreen({ onOpen, currentUser }) {
     const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
-        obtenerServiciosPorUsuario(currentUser?.id_usuario || 2)
+        obtenerServiciosPorUsuario(currentUser?.id_usuario)
             .then(setServicios)
             .catch(() => {})
             .finally(() => setCargando(false));

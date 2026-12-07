@@ -35,7 +35,8 @@ export async function obtenerResumenPlataforma() {
   const categorias = await db.getFirstAsync("SELECT COUNT(*) AS total FROM categorias WHERE estado = 'Activa'");
   const solicitudes = await db.getFirstAsync('SELECT COUNT(*) AS total FROM solicitudes');
   const intercambios = await db.getFirstAsync("SELECT COUNT(*) AS total FROM intercambios WHERE estado = 'Completado'");
-  const creditos = await db.getFirstAsync('SELECT IFNULL(SUM(cantidad), 0) AS total FROM movimientos_credito');
+  const creditosMov = await db.getFirstAsync("SELECT IFNULL(SUM(CASE WHEN tipo_movimiento = 'Credito' THEN cantidad ELSE 0 END), 0) AS total FROM movimientos_credito");
+  const creditosAjustes = await db.getFirstAsync("SELECT IFNULL(SUM(CASE WHEN tipo_movimiento = 'Credito' THEN cantidad ELSE 0 END), 0) AS total FROM ajustes_credito");
 
   return {
     usuarios: usuarios?.total || 0,
@@ -43,7 +44,7 @@ export async function obtenerResumenPlataforma() {
     categorias: categorias?.total || 0,
     solicitudes: solicitudes?.total || 0,
     intercambios: intercambios?.total || 0,
-    creditos: creditos?.total || 0,
+    creditos: Number(creditosMov?.total || 0) + Number(creditosAjustes?.total || 0),
   };
 }
 
@@ -87,4 +88,21 @@ export async function crearReporte({ titulo, tipo, formato, nota }) {
 export async function eliminarReporte(idReporte) {
   const db = await getDB();
   await db.runAsync('DELETE FROM reportes WHERE id_reporte = ?', [idReporte]);
+}
+
+export async function obtenerDatosDashboard() {
+  const db = await getDB();
+  const resumen = await obtenerResumenPlataforma();
+  const horas = await db.getFirstAsync("SELECT COALESCE(SUM(COALESCE(horas_realizadas, horas_acordadas)), 0) AS total FROM intercambios WHERE estado = 'Completado'");
+  const categorias = await db.getAllAsync(
+    `SELECT c.nombre, COUNT(s.id_servicio) AS total
+     FROM categorias c LEFT JOIN servicios s ON s.id_categoria = c.id_categoria AND s.estado = 'Publicado'
+     WHERE c.estado = 'Activa' GROUP BY c.id_categoria ORDER BY total DESC, c.nombre LIMIT 5`
+  );
+  const maximo = Math.max(1, ...categorias.map(c => Number(c.total)));
+  return {
+    ...resumen,
+    horas: Number(horas?.total || 0),
+    categorias: categorias.map(c => ({ ...c, porcentaje: Math.round((Number(c.total) / maximo) * 100) })),
+  };
 }

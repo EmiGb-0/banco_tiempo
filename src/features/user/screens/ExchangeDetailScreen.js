@@ -1,40 +1,29 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import UserLayout from '../layouts/UserLayout';
-import { icons } from '../images';
-import { credits, excel, time } from '../services';
-import { colors, styles } from '../styles';
+import { styles, colors } from '../styles';
+import { obtenerIntercambio, confirmarIntercambio } from '../../../repositories/intercambiosRepository';
 
-export default function ExchangeDetailScreen({ onOpen }) {
-    return (
-        <UserLayout>
-            <Text style={styles.muted}>Intercambio I-018</Text>
-            <View style={[styles.badge, { backgroundColor: colors.dark }]}>
-                <Image source={icons.done} accessible={false} />
-                <Text style={[styles.badgeText, styles.white]}>Completado</Text>
-            </View>
-            <View style={[styles.card, styles.photoCard]}>
-                <Image source={excel.photo} accessible={false} style={styles.cardPhoto} />
-                <View style={styles.cardContent}>
-                    <Text style={styles.caption}>{excel.category}</Text>
-                    <Text style={styles.body}>{excel.name}</Text>
-                    <Text style={styles.small}>{excel.person}</Text>
-                    <Text style={styles.credit}>{time(excel.hours)} · {credits(excel.hours)}</Text>
-                </View>
-            </View>
-            <View style={[styles.panel, styles.padded]}>
-                <Text style={styles.label}>Fecha y horario</Text>
-                <Text style={styles.body}>30 sep 2026 · 17:00–19:00</Text>
-                <Text style={styles.label}>Modalidad</Text>
-                <Text style={styles.body}>En línea</Text>
-            </View>
-            <View style={styles.notice}>
-                <Text style={styles.label}>Movimiento de créditos</Text>
-                <Text style={styles.credit}>−2 créditos · Servicio tomado</Text>
-                <Text style={styles.small}>Saldo después del intercambio: 8 créditos</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => onOpen('rateExchange', { from: 'exchangeDetail' })} style={[styles.action, styles.outline]}>
-                <Text style={[styles.actionText, styles.outlineText]}>Calificar intercambio</Text>
-            </Pressable>
-        </UserLayout>
-    );
+export default function ExchangeDetailScreen({ idIntercambio, currentUser, onOpen }) {
+  const [intercambio, setIntercambio] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const cargar = () => obtenerIntercambio(idIntercambio).then(setIntercambio).catch(error => console.error(error)).finally(() => setCargando(false));
+  useEffect(() => { if (idIntercambio) cargar(); else setCargando(false); }, [idIntercambio]);
+  const confirmar = async () => {
+    setGuardando(true);
+    try { await confirmarIntercambio(idIntercambio, currentUser?.id_usuario); await cargar(); }
+    catch (error) { Alert.alert('Error', error?.message || 'No se pudo confirmar el intercambio.'); }
+    finally { setGuardando(false); }
+  };
+  return <UserLayout>
+    {cargando ? <ActivityIndicator size="large" color={colors.accent} /> : intercambio ? <>
+      <Text style={styles.muted}>Intercambio #{intercambio.id_intercambio}</Text>
+      <View style={[styles.badge, { backgroundColor: intercambio.estado === 'Completado' ? colors.dark : colors.sand }]}><Text style={[styles.badgeText, intercambio.estado === 'Completado' && styles.white]}>{intercambio.estado}</Text></View>
+      <View style={[styles.card, styles.padded]}><Text style={styles.body}>{intercambio.servicio_titulo}</Text><Text style={styles.small}>Proveedor: {intercambio.proveedor}</Text><Text style={styles.small}>Solicitante: {intercambio.solicitante}</Text><Text style={styles.credit}>{intercambio.horas_acordadas} horas · {intercambio.modalidad}</Text><Text style={styles.small}>Fecha programada: {intercambio.fecha_programada}</Text></View>
+      <View style={[styles.card, styles.padded]}><Text style={styles.label}>Confirmaciones</Text><Text style={styles.small}>Solicitante: {intercambio.confirmado_solicitante ? 'Confirmado' : 'Pendiente'}</Text><Text style={styles.small}>Proveedor: {intercambio.confirmado_proveedor ? 'Confirmado' : 'Pendiente'}</Text></View>
+      {intercambio.estado !== 'Completado' ? <Pressable disabled={guardando || (Number(currentUser?.id_usuario) !== Number(intercambio.id_solicitante) && Number(currentUser?.id_usuario) !== Number(intercambio.id_proveedor))} onPress={confirmar} style={styles.action}><Text style={styles.actionText}>{guardando ? 'Guardando...' : 'Confirmar que se realizó'}</Text></Pressable> : <Pressable onPress={() => onOpen('rateExchange', { idIntercambio })} style={[styles.action, styles.outline]}><Text style={[styles.actionText, styles.outlineText]}>Calificar intercambio</Text></Pressable>}
+      {intercambio.estado !== 'Completado' ? <Text style={styles.muted}>Los créditos se registran automáticamente cuando ambas personas confirman.</Text> : null}
+    </> : <Text style={styles.muted}>No se encontró el intercambio.</Text>}
+  </UserLayout>;
 }

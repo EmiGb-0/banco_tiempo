@@ -6,6 +6,7 @@ import { credits } from '../services';
 import { colors, styles } from '../styles';
 import { obtenerCategorias } from '../../../repositories/categoriasRepository';
 import { crearServicio } from '../../../repositories/serviciosRepository';
+import { obtenerHabilidadesUsuario } from '../../../repositories/habilidadesRepository';
 
 export default function CreateServiceScreen({ onOpen, currentUser }) {
     const [titulo, setTitulo] = useState('');
@@ -16,8 +17,17 @@ export default function CreateServiceScreen({ onOpen, currentUser }) {
     const [categorias, setCategorias] = useState([]);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState('');
+    const [habilidades, setHabilidades] = useState([]);
+    const [habilidadesSeleccionadas, setHabilidadesSeleccionadas] = useState([]);
+    const [diasSeleccionados, setDiasSeleccionados] = useState([]);
+    const [horaInicio, setHoraInicio] = useState('09:00');
+    const [horaFin, setHoraFin] = useState('17:00');
+    const dias = [{ id: 1, nombre: 'Lun' }, { id: 2, nombre: 'Mar' }, { id: 3, nombre: 'Mié' }, { id: 4, nombre: 'Jue' }, { id: 5, nombre: 'Vie' }, { id: 6, nombre: 'Sáb' }, { id: 7, nombre: 'Dom' }];
 
     useEffect(() => {
+        if (currentUser?.id_usuario) {
+            obtenerHabilidadesUsuario(currentUser.id_usuario).then(setHabilidades).catch((e) => console.error('Error al cargar habilidades:', e));
+        }
         obtenerCategorias('')
             .then((lista) => {
                 const activas = lista.filter((c) => c.estado === 'Activa');
@@ -33,35 +43,38 @@ export default function CreateServiceScreen({ onOpen, currentUser }) {
             return;
         }
         const horasNum = Number(duracion);
-        if (Number.isNaN(horasNum) || horasNum <= 0) {
-            setError('La duración debe ser mayor a 0.');
+        if (!Number.isInteger(horasNum) || horasNum <= 0) {
+            setError('La duración debe ser un número entero de horas mayor a 0.');
             return;
         }
 
+        if (!currentUser?.id_usuario) { setError('Tu sesión no está disponible. Vuelve a iniciar sesión.'); return; }
         setGuardando(true);
         setError('');
         try {
             await crearServicio({
-                id_usuario: currentUser?.id_usuario || 2,
+                id_usuario: currentUser?.id_usuario,
                 id_categoria: idCategoria,
                 titulo,
                 descripcion,
                 duracion_estimada: horasNum,
                 modalidad,
+                ids_habilidades: habilidadesSeleccionadas,
+                disponibilidad: diasSeleccionados.map((dia) => ({ dia_semana: dia, hora_inicio: horaInicio, hora_fin: horaFin })),
             });
             setTitulo('');
             setDescripcion('');
             Alert.alert('Servicio publicado', 'Tu servicio se publicó correctamente.');
             onOpen('servicePublished');
         } catch (e) {
-            setError('No se pudo publicar el servicio.');
+            setError(e?.message || 'No se pudo publicar el servicio.');
             onOpen('publishError');
         } finally {
             setGuardando(false);
         }
     };
 
-    const horasPreview = Number(duracion) > 0 ? Number(duracion) : 0;
+    const horasPreview = Number.isInteger(Number(duracion)) && Number(duracion) > 0 ? Number(duracion) : 0;
 
     return (
         <UserLayout contentStyle={{ gap: 12 }}>
@@ -109,6 +122,27 @@ export default function CreateServiceScreen({ onOpen, currentUser }) {
             </View>
 
             <View style={styles.stack}>
+                <Text style={styles.label}>Habilidades relacionadas · opcional</Text>
+                {habilidades.length ? <View style={styles.wrap}>{habilidades.map((h) => {
+                    const seleccionada = habilidadesSeleccionadas.includes(h.id_habilidad);
+                    return <Pressable key={h.id_habilidad} onPress={() => setHabilidadesSeleccionadas((actuales) => seleccionada ? actuales.filter((id) => id !== h.id_habilidad) : [...actuales, h.id_habilidad])} style={[styles.chip, seleccionada && styles.selected]}><Text style={[styles.small, seleccionada && styles.white]}>{h.nombre}</Text></Pressable>;
+                })}</View> : <Text style={styles.small}>Registra habilidades en tu perfil para poder relacionarlas con el servicio.</Text>}
+            </View>
+
+            <View style={styles.stack}>
+                <Text style={styles.label}>Disponibilidad · opcional</Text>
+                <Text style={styles.small}>Selecciona los días en los que puedes ofrecer el servicio.</Text>
+                <View style={styles.wrap}>{dias.map((dia) => {
+                    const seleccionado = diasSeleccionados.includes(dia.id);
+                    return <Pressable key={dia.id} onPress={() => setDiasSeleccionados((actuales) => seleccionado ? actuales.filter((id) => id !== dia.id) : [...actuales, dia.id])} style={[styles.chip, seleccionado && styles.selected]}><Text style={[styles.small, seleccionado && styles.white]}>{dia.nombre}</Text></Pressable>;
+                })}</View>
+                {diasSeleccionados.length ? <View style={local.columns}>
+                    <View style={[styles.stack, styles.grow]}><Text style={styles.small}>Desde</Text><TextInput style={[styles.field, local.input]} value={horaInicio} onChangeText={setHoraInicio} placeholder="09:00" /></View>
+                    <View style={[styles.stack, styles.grow]}><Text style={styles.small}>Hasta</Text><TextInput style={[styles.field, local.input]} value={horaFin} onChangeText={setHoraFin} placeholder="17:00" /></View>
+                </View> : null}
+            </View>
+
+            <View style={styles.stack}>
                 <Text style={styles.label}>Modalidad</Text>
                 <View style={styles.wrap}>
                     {['Virtual', 'Presencial'].map((m) => {
@@ -131,7 +165,7 @@ export default function CreateServiceScreen({ onOpen, currentUser }) {
                     <Text style={styles.label}>Duración en horas</Text>
                     <TextInput
                         style={[styles.field, local.input]}
-                        keyboardType="numeric"
+                        keyboardType="number-pad"
                         placeholder="Ej. 2"
                         placeholderTextColor={colors.muted}
                         value={duracion}

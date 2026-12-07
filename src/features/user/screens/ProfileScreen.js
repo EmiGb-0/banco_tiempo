@@ -4,6 +4,7 @@ import UserLayout from '../layouts/UserLayout';
 import { icons, photos } from '../images';
 import { colors, styles } from '../styles';
 import { obtenerResumenUsuario } from '../../../repositories/usuariosRepository';
+import { obtenerSaldoCreditos } from '../../../repositories/creditosRepository';
 
 export const email = 'ana.martinez@universidad.edu';
 
@@ -18,13 +19,23 @@ const links = [
 ];
 
 export default function ProfileScreen({ onOpen, currentUser, onLogout }) {
-    const idUsuario = currentUser?.id_usuario || 2;
+    const idUsuario = currentUser?.id_usuario;
     const [resumen, setResumen] = useState({ usuario: currentUser, ofrecidos: 0, tomados: 0 });
+    const [saldo, setSaldo] = useState(0);
 
     useEffect(() => {
-        obtenerResumenUsuario(idUsuario)
-            .then(setResumen)
-            .catch(() => {});
+        let activo = true;
+        if (!idUsuario) {
+            setResumen({ usuario: currentUser, ofrecidos: 0, tomados: 0 });
+            setSaldo(0);
+            return () => { activo = false; };
+        }
+        Promise.all([obtenerResumenUsuario(idUsuario), obtenerSaldoCreditos(idUsuario)])
+            .then(([datos, creditos]) => {
+                if (activo) { setResumen(datos); setSaldo(creditos); }
+            })
+            .catch((error) => console.error('Error al cargar el perfil:', error));
+        return () => { activo = false; };
     }, [idUsuario]);
 
     const user = resumen.usuario || currentUser;
@@ -49,7 +60,7 @@ export default function ProfileScreen({ onOpen, currentUser, onLogout }) {
                     <Text style={[styles.body, styles.white, styles.grow]}>Tus créditos disponibles</Text>
                     <Image source={icons.clockWhite} accessible={false} />
                 </View>
-                <Text style={styles.amount}>8 <Text style={[styles.body, styles.white]}>créditos de tiempo</Text></Text>
+                <Text style={styles.amount}>{saldo} <Text style={[styles.body, styles.white]}>créditos de tiempo</Text></Text>
             </Pressable>
             <View style={local.metrics}>
                 <View style={local.stat}>

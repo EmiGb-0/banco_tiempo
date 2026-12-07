@@ -13,7 +13,7 @@ export default function FavoritesScreen({ onOpen, currentUser }) {
     const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
-        obtenerFavoritos(currentUser?.id_usuario || 2)
+        obtenerFavoritos(currentUser?.id_usuario)
             .then((lista) =>
                 setFavorites(
                     lista.map((s, idx) => ({

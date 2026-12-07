@@ -70,3 +70,18 @@ export async function eliminarCategoria(idCategoria) {
   const db = await getDB();
   await db.runAsync('DELETE FROM categorias WHERE id_categoria = ?', [idCategoria]);
 }
+
+
+/** Categorías disponibles para participantes. */
+export async function obtenerCategoriasActivas(busqueda = '') {
+  const db = await getDB();
+  const filtro = `%${busqueda.trim()}%`;
+  return db.getAllAsync(
+    `SELECT c.id_categoria, c.nombre, c.descripcion, c.icono, c.color,
+            COUNT(s.id_servicio) AS servicios
+     FROM categorias c LEFT JOIN servicios s
+       ON s.id_categoria = c.id_categoria AND s.estado = 'Publicado'
+     WHERE c.estado = 'Activa' AND (c.nombre LIKE ? OR IFNULL(c.descripcion, '') LIKE ?)
+     GROUP BY c.id_categoria ORDER BY c.nombre`, [filtro, filtro]
+  );
+}

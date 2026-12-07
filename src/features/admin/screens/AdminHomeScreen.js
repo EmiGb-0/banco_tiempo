@@ -1,152 +1,66 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {View,Text,TextInput,Pressable,FlatList,Alert,ActivityIndicator,ScrollView,StyleSheet,
 } from 'react-native';
 import AdminLayout from '../layouts/AdminLayout';
+import { crearAviso as guardarAviso, obtenerAvisos } from '../../../repositories/avisosRepository';
+import { obtenerResumenPlataforma } from '../../../repositories/reportesRepository';
+import { obtenerResumenCreditos } from '../../../repositories/creditosRepository';
 
-export default function AdminHomeScreen({ onLogout }) {
- 
+export default function AdminHomeScreen({ onLogout, currentUser }) {
   const [titulo, setTitulo] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [avisos, setAvisos] = useState([]);
+  const [resumen, setResumen] = useState({ usuarios: 0, servicios: 0, solicitudes: 0, intercambios: 0 });
+  const [creditos, setCreditos] = useState(0);
+  const [error, setError] = useState('');
 
-  // Lista con la actividad 
-  const [actividades, setActividades] = useState([
-    {
-      id: '1',
-      titulo: 'Nuevo servicio publicado',
-      detalle: 'Fotografía con tu móvil · Categoría: Creatividad',
-      tiempo: 'Hace 12 min',
-    },
-    {
-      id: '2',
-      titulo: 'Transferencia de créditos',
-      detalle: 'Mariana López transfirió 2 horas a Carlos Hernández',
-      tiempo: 'Hace 1 hora',
-    },
-    {
-      id: '3',
-      titulo: ' por aprobar',
-      detalle: 'Diego Ruiz solicitó ingresar al banco de tiempo',
-      tiempo: 'Hace 3 horas',
-    },
-  ]);
+  const cargar = async () => {
+    try {
+      const [a, r, c] = await Promise.all([obtenerAvisos(), obtenerResumenPlataforma(), obtenerResumenCreditos()]);
+      setAvisos(a); setResumen(r); setCreditos(c.otorgados - c.utilizados);
+    } catch (e) { console.error('Error al cargar panel administrativo:', e); setError('No se pudieron cargar las métricas.'); }
+  };
+  useEffect(() => { cargar(); }, []);
 
- 
-  const agregarAviso = () => {
-    if (!titulo.trim() || !descripcion.trim()) {
-      Alert.alert('Campos incompletos', 'Todos los campos son obligatorios.');
-      return;
-    }
-
-    setGuardando(true);
-
-    setTimeout(() => {
-      const nuevoAviso = {
-        id: Date.now().toString(),
-        titulo: titulo.trim(),
-        detalle: descripcion.trim(),
-        tiempo: 'Justo ahora',
-      };
-
-      setActividades([nuevoAviso, ...actividades]);
-      setTitulo('');
-      setDescripcion('');
-      setGuardando(false);
-      Alert.alert('Aviso publicado', 'Aviso guardado correctamente.');
-    }, 1500);
+  const agregarAviso = async () => {
+    if (!titulo.trim() || !descripcion.trim()) { Alert.alert('Campos incompletos', 'Todos los campos son obligatorios.'); return; }
+    setGuardando(true); setError('');
+    try {
+      await guardarAviso({ id_usuario: currentUser?.id_usuario || null, titulo, descripcion });
+      setTitulo(''); setDescripcion(''); await cargar();
+      Alert.alert('Aviso publicado', 'El aviso se guardó en SQLite.');
+    } catch (e) { setError(e?.message || 'No se pudo guardar el aviso.'); }
+    finally { setGuardando(false); }
   };
 
   return (
     <AdminLayout>
       <ScrollView style={styles.contenedor} showsVerticalScrollIndicator={false}>
-        
         <View style={styles.banner}>
-          <View style={styles.bannerTop}>
-            <Text style={styles.bannerSaludo}>Hola, Administrador</Text>
-            {onLogout ? (
-              <Pressable onPress={onLogout} style={styles.botonSalir}>
-                <Text style={styles.textoSalir}>Cerrar sesión</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <Text style={styles.bannerHoras}>1,248 horas</Text>
-          <Text style={styles.bannerDetalle}>
-            Intercambiadas por la comunidad este mes
-          </Text>
+          <View style={styles.bannerTop}><Text style={styles.bannerSaludo}>Hola, {currentUser?.nombre || 'Administrador'}</Text>{onLogout ? <Pressable onPress={onLogout} style={styles.botonSalir}><Text style={styles.textoSalir}>Cerrar sesión</Text></Pressable> : null}</View>
+          <Text style={styles.bannerHoras}>{resumen.intercambios} intercambios</Text>
+          <Text style={styles.bannerDetalle}>Intercambios registrados en la comunidad</Text>
         </View>
-
-        
         <Text style={styles.tituloSeccion}>Métricas de la plataforma</Text>
         <View style={styles.grid}>
-          <View style={styles.tarjetaMetrica}>
-            <Text style={styles.numeroMetrica}>342</Text>
-            <Text style={styles.textoMetrica}>Usuarios activos</Text>
-          </View>
-          <View style={styles.tarjetaMetrica}>
-            <Text style={styles.numeroMetrica}>128</Text>
-            <Text style={styles.textoMetrica}>Servicios publicados</Text>
-          </View>
-          <View style={styles.tarjetaMetrica}>
-            <Text style={styles.numeroMetrica}>17</Text>
-            <Text style={styles.textoMetrica}>Solicitudes pendientes</Text>
-          </View>
-          <View style={styles.tarjetaMetrica}>
-            <Text style={styles.numeroMetrica}>4,560</Text>
-            <Text style={styles.textoMetrica}>Créditos en circulación</Text>
-          </View>
+          <View style={styles.tarjetaMetrica}><Text style={styles.numeroMetrica}>{resumen.usuarios}</Text><Text style={styles.textoMetrica}>Usuarios activos</Text></View>
+          <View style={styles.tarjetaMetrica}><Text style={styles.numeroMetrica}>{resumen.servicios}</Text><Text style={styles.textoMetrica}>Servicios publicados</Text></View>
+          <View style={styles.tarjetaMetrica}><Text style={styles.numeroMetrica}>{resumen.solicitudes}</Text><Text style={styles.textoMetrica}>Solicitudes registradas</Text></View>
+          <View style={styles.tarjetaMetrica}><Text style={styles.numeroMetrica}>{Math.round(creditos)}</Text><Text style={styles.textoMetrica}>Saldo neto de créditos</Text></View>
         </View>
-
-        
         <Text style={styles.tituloSeccion}>Publicar aviso comunitario</Text>
         <View style={styles.tarjetaFormulario}>
-          <TextInput
-            style={styles.input}
-            placeholder="Título del aviso"
-            placeholderTextColor="#94a3b8"
-            value={titulo}
-            onChangeText={setTitulo}
-          />
-          <TextInput
-            style={[styles.input, styles.inputArea]}
-            placeholder="Descripción del aviso"
-            placeholderTextColor="#94a3b8"
-            value={descripcion}
-            onChangeText={setDescripcion}
-            multiline
-          />
-
-          <Pressable style={styles.boton} onPress={agregarAviso} disabled={guardando}>
-            <Text style={styles.textoBoton}>
-              {guardando ? 'Guardando aviso...' : 'Publicar Aviso'}
-            </Text>
-          </Pressable>
-
-          {guardando && (
-            <View style={styles.cargando}>
-              <ActivityIndicator size="small" color="#16805f" />
-              <Text style={styles.textoCargando}>Guardando en el sistema...</Text>
-            </View>
-          )}
+          <TextInput style={styles.input} placeholder="Título del aviso" placeholderTextColor="#94a3b8" value={titulo} onChangeText={setTitulo} />
+          <TextInput style={[styles.input, styles.inputArea]} placeholder="Descripción del aviso" placeholderTextColor="#94a3b8" value={descripcion} onChangeText={setDescripcion} multiline />
+          <Pressable style={styles.boton} onPress={agregarAviso} disabled={guardando}><Text style={styles.textoBoton}>{guardando ? 'Guardando aviso...' : 'Publicar Aviso'}</Text></Pressable>
+          {guardando ? <View style={styles.cargando}><ActivityIndicator size="small" color="#16805f" /><Text style={styles.textoCargando}>Guardando en SQLite...</Text></View> : null}
+          {error ? <Text style={styles.textoCargando}>{error}</Text> : null}
         </View>
-
-      
-        <Text style={styles.tituloSeccion}>
-          Actividad y avisos ({actividades.length})
-        </Text>
-
-        <FlatList
-          data={actividades}
-          keyExtractor={(item) => item.id}
-          scrollEnabled={false}
-          renderItem={({ item }) => (
-            <View style={styles.tarjetaItem}>
-              <Text style={styles.itemTitulo}>{item.titulo}</Text>
-              <Text style={styles.itemDetalle}>{item.detalle}</Text>
-              <Text style={styles.itemTiempo}>{item.tiempo}</Text>
-            </View>
-          )}
-        />
-
+        <Text style={styles.tituloSeccion}>Avisos publicados ({avisos.length})</Text>
+        <FlatList data={avisos} keyExtractor={(item) => String(item.id)} scrollEnabled={false} ListEmptyComponent={<Text style={styles.itemDetalle}>Todavía no hay avisos.</Text>} renderItem={({ item }) => (
+          <View style={styles.tarjetaItem}><Text style={styles.itemTitulo}>{item.titulo}</Text><Text style={styles.itemDetalle}>{item.detalle}</Text><Text style={styles.itemTiempo}>{String(item.fecha).slice(0, 16)}</Text></View>
+        )} />
         <View style={{ height: 35 }} />
       </ScrollView>
     </AdminLayout>

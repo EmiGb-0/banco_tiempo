@@ -4,7 +4,7 @@ import UserLayout from '../layouts/UserLayout';
 import { icons, photos } from '../images';
 import { credits, time } from '../services';
 import { colors, styles } from '../styles';
-import { obtenerCategorias } from '../../../repositories/categoriasRepository';
+import { obtenerCategoriasActivas } from '../../../repositories/categoriasRepository';
 import { obtenerServiciosPublicados } from '../../../repositories/serviciosRepository';
 
 const fotosPool = [photos.excel, photos.english, photos.garden, photos.camera];
@@ -30,9 +30,9 @@ export default function ExploreScreen({ onOpen }) {
     const [servicios, setServicios] = useState([]);
 
     useEffect(() => {
-        obtenerCategorias('')
+        obtenerCategoriasActivas('')
             .then((cats) => {
-                const activas = cats.filter((c) => c.estado === 'Activa').map((c) => c.nombre);
+                const activas = cats.map((c) => c.nombre);
                 setCategorias(['Todos', ...activas]);
             })
             .catch(() => {});

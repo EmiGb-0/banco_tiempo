@@ -5,14 +5,14 @@ import { icons } from '../images';
 import { styles } from '../styles';
 import { obtenerCalificaciones } from '../../../repositories/calificacionesRepository';
 
-export default function ReviewsScreen() {
+export default function ReviewsScreen({ currentUser }) {
     const [lista, setLista] = useState([]);
     const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
         async function cargar() {
             try {
-                const datos = await obtenerCalificaciones();
+                const datos = await obtenerCalificaciones(currentUser?.id_usuario);
                 setLista(datos);
             } catch (error) {
                 console.error('Error al cargar calificaciones:', error);
@@ -21,7 +21,7 @@ export default function ReviewsScreen() {
             }
         }
         cargar();
-    }, []);
+    }, [currentUser?.id_usuario]);
 
     return (
         <UserLayout>
@@ -31,7 +31,7 @@ export default function ReviewsScreen() {
                 <ActivityIndicator size="large" color="#16805f" style={{ marginTop: 24 }} />
             ) : (
                 <View style={styles.list}>
-                    {lista.map((item) => (
+                    {lista.length === 0 ? <Text style={styles.muted}>Aún no tienes calificaciones.</Text> : lista.map((item) => (
                         <View key={item.id_calificacion} style={[styles.card, styles.padded]}>
                             <View style={styles.between}>
                                 <Text style={[styles.label, styles.grow]}>{item.servicio}</Text>
